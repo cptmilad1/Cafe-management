@@ -1,9 +1,10 @@
-import React from 'react'
+import HomePage from "../../home/HomePage"
+import Dashboard from "../../dashboard/dashboard"
 
 function orgRoutes() {
   const org_routes = [
-    {path: '/', element : <h1>home</h1>, layout : true},
-    {path: '/dashboard', element: <h1>dashboard</h1>, layout: true},
+    {path: '/', element: <HomePage />, layout: true},
+    {path: '/dashboard', element: <Dashboard />, layout: true},
     
   ]
   return org_routes

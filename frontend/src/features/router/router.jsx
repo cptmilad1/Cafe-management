@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router'
 import orgRoutes from './utils/orgRoutes'
 const Layout = lazy(()=>import('../layout/Layout'))
 
+
 function Router() {
   return (
     <Suspense fallback={<h1 className='flex justify-center items-center text-7xl'>Loading</h1>}>
