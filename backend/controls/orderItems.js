@@ -1,4 +1,4 @@
-const pool = require('../../database/base/pool')
+const pool = require('../utils/pool')
 const Report = require('../utils/reportSenter')
 const AppError = require('../utils/appError')
 const crudFactory = require('../factory/crudFactory')
