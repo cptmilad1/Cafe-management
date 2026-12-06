@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { FiBell, FiCoffee, FiSearch, FiTrendingUp } from "react-icons/fi"
+import { useNavigate } from "react-router"
 import Button from "../shared/components/masterComponents/Button"
 
 function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
   const [activePopover, setActivePopover] = useState(null)
   const searchRef = useRef(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     function focusSearch(event) {
@@ -43,24 +45,14 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
       </label>
 
       <div className="topbar__actions">
-        <div className="topbar-popover-wrap">
-          <Button
-            variant="icon"
-            className={activePopover === "summary" ? "is-active" : ""}
-            aria-label="Shift summary"
-            aria-expanded={activePopover === "summary"}
-            onClick={() => togglePopover("summary")}
-          >
-            <FiTrendingUp />
-          </Button>
-          {activePopover === "summary" && (
-            <div className="topbar-popover">
-              <span className="eyebrow">TODAY'S SHIFT</span>
-              <strong>${shiftSales.toFixed(2)}</strong>
-              <p>Collected from {completedOrders} paid {completedOrders === 1 ? "order" : "orders"}.</p>
-            </div>
-          )}
-        </div>
+        <Button
+          variant="icon"
+          aria-label="Open accounting dashboard"
+          title={`Today's shift: $${shiftSales.toFixed(2)} from ${completedOrders} orders`}
+          onClick={() => navigate("/dashboard")}
+        >
+          <FiTrendingUp />
+        </Button>
         <div className="topbar-popover-wrap">
           <Button
             variant="icon"
