@@ -216,6 +216,10 @@ posRouter.patch('/orders/:id', async (req, res, next) => {
             customerId = customer.rows[0].id
         }
 
+        await client.query(
+            'UPDATE orders SET order_items_id = NULL WHERE id = $1',
+            [id]
+        )
         await client.query('DELETE FROM order_items WHERE order_id = $1', [id])
         let firstItemId = null
         for (const item of normalizedItems) {
