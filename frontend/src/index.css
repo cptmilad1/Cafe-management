@@ -50,6 +50,36 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
+.language-switcher {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(157, 145, 133, .2);
+  border-radius: 999px;
+  direction: ltr;
+  background: rgba(255, 253, 250, .75);
+}
+
+.language-switcher button {
+  min-width: 29px;
+  height: 27px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  color: #81766d;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.language-switcher button.is-active {
+  color: #fffdfa;
+  background: #36271f;
+}
+
 .app-backdrop {
   min-height: 100vh;
   padding: 28px;

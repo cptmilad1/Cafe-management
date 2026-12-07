@@ -2,6 +2,7 @@ const express = require('express')
 const pool = require('../utils/pool')
 const AppError = require('../utils/appError')
 const Report = require('../utils/reportSenter')
+const getOrderItemOptions = require('./orderItemOptions')
 
 const posRouter = express.Router()
 
@@ -35,7 +36,8 @@ posRouter.get('/orders/open-today', async (req, res, next) => {
                                 'product_name', item.product_name,
                                 'quantity', item.quantity,
                                 'unit_price', item.unit_price,
-                                'line_total', item.line_total
+                                'line_total', item.line_total,
+                                'notes', item.notes
                             ) ORDER BY item.id
                         ) FILTER (WHERE item.id IS NOT NULL),
                         '[]'::json
@@ -90,7 +92,7 @@ posRouter.post('/orders', async (req, res, next) => {
             if (product.rowCount === 0 || product.rows[0].is_available === false)
                 throw new AppError(404, 'Product not found or unavailable!')
 
-            const unitPrice = Number(product.rows[0].price)
+            const { unitPrice, notes } = getOrderItemOptions(item, product.rows[0].price)
             const quantity = Number(item.quantity)
             subtotal += unitPrice * quantity
             normalizedItems.push({
@@ -98,6 +100,7 @@ posRouter.post('/orders', async (req, res, next) => {
                 productName: product.rows[0].name,
                 quantity,
                 unitPrice,
+                notes,
             })
         }
 
@@ -119,7 +122,7 @@ posRouter.post('/orders', async (req, res, next) => {
                  VALUES ($1, $2, $3, $4, $5, $6, $7)
                  RETURNING id`,
                 [customer.rows[0].id, order.rows[0].id, item.productId,
-                 item.productName, item.quantity, item.unitPrice, item.notes || null]
+                 item.productName, item.quantity, item.unitPrice, item.notes]
             )
             if (firstItemId === null) firstItemId = inserted.rows[0].id
         }
@@ -192,13 +195,14 @@ posRouter.patch('/orders/:id', async (req, res, next) => {
             if (product.rowCount === 0 || product.rows[0].is_available === false)
                 throw new AppError(404, 'Product not found or unavailable!')
             const quantity = Number(item.quantity)
-            const unitPrice = Number(product.rows[0].price)
+            const { unitPrice, notes } = getOrderItemOptions(item, product.rows[0].price)
             subtotal += quantity * unitPrice
             normalizedItems.push({
                 productId: product.rows[0].id,
                 productName: product.rows[0].name,
                 quantity,
                 unitPrice,
+                notes,
             })
         }
 
@@ -218,9 +222,9 @@ posRouter.patch('/orders/:id', async (req, res, next) => {
             const inserted = await client.query(
                 `INSERT INTO order_items
                  (customer_id, order_id, product_id, product_name, quantity, unit_price, notes)
-                 VALUES ($1, $2, $3, $4, $5, $6, NULL)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)
                  RETURNING id`,
-                [customerId, id, item.productId, item.productName, item.quantity, item.unitPrice]
+                [customerId, id, item.productId, item.productName, item.quantity, item.unitPrice, item.notes]
             )
             if (firstItemId === null) firstItemId = inserted.rows[0].id
         }

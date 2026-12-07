@@ -1,7 +1,12 @@
 import { FiCheck, FiPlus, FiShoppingBag } from "react-icons/fi"
+import { useTranslation } from "react-i18next"
 import Button from "../../shared/components/masterComponents/Button"
 import Card from "../../shared/components/masterComponents/Card"
 import { drinkSizes, getItemPrice } from "../data/menu"
+
+function normalizeText(value) {
+  return String(value || "").replace(/\s+/g, " ").trim()
+}
 
 function ProductCard({
   item,
@@ -11,6 +16,9 @@ function ProductCard({
   onMilkChange,
   onAdd,
 }) {
+  const { t } = useTranslation()
+  const productName = t(normalizeText(item.name))
+
   return (
     <Card as="article" className="product-card">
       <div className={`product-art product-art--${item.art}`} aria-hidden="true">
@@ -25,12 +33,12 @@ function ProductCard({
             {item.art === "croissant" ? "🥐" : item.art === "muffin" ? "🫐" : "🍞"}
           </span>
         )}
-        <span className="product-art__tag">{item.category}</span>
+        <span className="product-art__tag">{t(normalizeText(item.category))}</span>
         <Button
           variant="icon"
           size="small"
           className="product-art__add"
-          aria-label={`Add ${item.name} to order`}
+          aria-label={t("Add {{name}} to order", { name: productName })}
           onClick={onAdd}
         >
           <FiPlus />
@@ -40,15 +48,15 @@ function ProductCard({
       <div className="product-card__body">
         <div className="product-card__heading">
           <div>
-            <h3>{item.name}</h3>
-            <p>{item.description}</p>
+            <h3>{productName}</h3>
+            <p>{t(normalizeText(item.description))}</p>
           </div>
           <strong>${item.price.toFixed(2)}</strong>
         </div>
 
         {item.isDrink ? (
           <div className="product-card__options">
-            <div className="size-picker" aria-label={`${item.name} size`}>
+            <div className="size-picker" aria-label={t("{{name}} size", { name: productName })}>
               {drinkSizes.map((option) => (
                 <button
                   type="button"
@@ -56,7 +64,7 @@ function ProductCard({
                   className={size === option.id ? "size-picker__option is-selected" : "size-picker__option"}
                   onClick={() => onSizeChange(option.id)}
                   aria-pressed={size === option.id}
-                  title={option.label}
+                  title={t(option.label)}
                 >
                   {option.shortLabel}
                 </button>
@@ -69,14 +77,14 @@ function ProductCard({
               aria-pressed={withPlantMilk}
             >
               <span>{withPlantMilk ? <FiCheck /> : <FiPlus />}</span>
-              Oat milk <small>+$0.60</small>
+              {t("Oat milk")} <small>+$0.60</small>
             </button>
           </div>
         ) : (
           <div className="product-card__options product-card__options--bakery">
-            <span className="fresh-label"><span /> Baked fresh today</span>
+            <span className="fresh-label"><span /> {t("Baked fresh today")}</span>
             <Button variant="subtle" size="small" onClick={onAdd}>
-              <FiShoppingBag /> Add
+              <FiShoppingBag /> {t("Add")}
             </Button>
           </div>
         )}
@@ -87,7 +95,7 @@ function ProductCard({
             className="product-card__quick-add"
             onClick={onAdd}
           >
-            Add to order <span>${getItemPrice(item, size, withPlantMilk).toFixed(2)}</span>
+            {t("Add to order")} <span>${getItemPrice(item, size, withPlantMilk).toFixed(2)}</span>
           </Button>
         )}
       </div>
