@@ -1,6 +1,7 @@
 import request from "../../shared/api/createRequest"
+import normalizedItems from "./normlizedItem"
 
-async function completeOrder(total, order, activeOrderId, selectedTableId, setShiftSales, setCompletedOrders, setToast, setOrder, setActiveOrderId, setOrderNumber, setPosReload, setSelectedTableId) {
+async function completeOrder(total, order, activeOrderId, selectedTableId, paymentMethod, setShiftSales, setCompletedOrders, setToast, setOrder, setActiveOrderId, setOrderNumber, setPosReload, setSelectedTableId, t) {
     if (order.length === 0) return
     try {
       let orderId = activeOrderId

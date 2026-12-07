@@ -1,4 +1,4 @@
-function addToOrder(item, getOptions, productOptions, options, setOrder, setToast, orderNumber) {
+function addToOrder(item, getOptions, productOptions, setOrder, setToast, orderNumber, t) {
     const options = getOptions(productOptions, item.id)
     const size = item.isDrink ? options.size : "regular"
     const milk = item.isDrink && options.milk

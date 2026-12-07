@@ -1,9 +1,13 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import WelcomeSection from './welcomeSection'
 import MenuToolbar from './menuToolbar'
+import OrderPanel from './OrderPanel'
+import ProductCard from './ProductCard'
 import addToOrder from '../utils/addOrder'
 import updateProductOption from '../utils/updateProductOptions'
+import changeQuantity from '../utils/changeQTY'
+import saveOpenOrder from '../utils/saveOpenOrder'
 import { FiCoffee } from 'react-icons/fi'
 import Card from '../../shared/components/masterComponents/Card'
 import Button from '../../shared/components/masterComponents/Button'
@@ -12,6 +16,7 @@ import completeOrder from '../utils/completedOrder'
 
 function Main({
     query, 
+    setQuery,
     menuItems, 
     category,  
     openOrders, 
@@ -20,8 +25,6 @@ function Main({
     menuError, 
     getOptions, 
     setToast,
-    changeQuantity,
-    saveOpenOrder,
     tables,
     setActiveOrderId,
     activeOrderId,
@@ -92,7 +95,7 @@ function Main({
                                     withPlantMilk={options.milk}
                                     onSizeChange={(size) => updateProductOption(setProductOptions, item.id, "size", size)}
                                     onMilkChange={() => updateProductOption(setProductOptions, item.id, "milk", !options.milk)}
-                                    onAdd={() => addToOrder(item, getOptions, productOptions, options, setOrder, setToast, orderNumber)}
+                                    onAdd={() => addToOrder(item, getOptions, productOptions, setOrder, setToast, orderNumber, t)}
                                 />
                             )
                         })}
@@ -114,10 +117,10 @@ function Main({
                 orderNumber={orderNumber}
                 paymentMethod={paymentMethod}
                 onPaymentMethodChange={setPaymentMethod}
-                onQuantityChange={()=>changeQuantity(targetLine, change, setOrder)}
+                onQuantityChange={(targetLine, change) => changeQuantity(targetLine, change, setOrder)}
                 onClear={() => setOrder([])}
-                onCheckout={()=>completeOrder(total, order, activeOrderId, selectedTableId, setShiftSales, setCompletedOrders, setToast, setOrder, setActiveOrderId, setOrderNumber, setPosReload, setSelectedTableId)}
-                onSave={()=>saveOpenOrder(selectedTableId, order, activeOrderId, setOrder, setActiveOrderId, setSelectedTableId, setOrderNumber, setToast, setOpenOrdersVisible, setPosReload)}
+                onCheckout={(total) => completeOrder(total, order, activeOrderId, selectedTableId, paymentMethod, setShiftSales, setCompletedOrders, setToast, setOrder, setActiveOrderId, setOrderNumber, setPosReload, setSelectedTableId, t)}
+                onSave={() => saveOpenOrder(selectedTableId, order, activeOrderId, setOrder, setActiveOrderId, setSelectedTableId, setOrderNumber, setToast, setOpenOrdersVisible, setPosReload, t)}
                 tables={tables}
                 selectedTableId={selectedTableId}
                 onTableChange={setSelectedTableId}

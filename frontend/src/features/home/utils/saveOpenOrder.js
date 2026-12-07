@@ -1,7 +1,8 @@
 import request from "../../shared/api/createRequest"
+import normalizedItems from "./normlizedItem"
 
 async function saveOpenOrder(selectedTableId, order, activeOrderId, setOrder, 
-  setActiveOrderId, setSelectedTableId, setOrderNumber, setToast, setOpenOrdersVisible, setPosReload) {
+  setActiveOrderId, setSelectedTableId, setOrderNumber, setToast, setOpenOrdersVisible, setPosReload, t) {
     if (order.length === 0) return
     try {
       const body = {

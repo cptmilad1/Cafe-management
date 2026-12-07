@@ -4,7 +4,7 @@ import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 
-function SideBarMenu({ setCategory, category }) {
+function SideBarMenu({ setCategory, category, menuItems }) {
   const { t } = useTranslation()
   const menuCategories = useMemo(
     () => ["All", ...new Set(menuItems.map((item) => item.category))],

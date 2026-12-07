@@ -112,7 +112,7 @@ function Home() {
 
   return (
     <div className="pos-app">
-      <SideBarMenu setCategory={setCategory} category={category}/>
+      <SideBarMenu setCategory={setCategory} category={category} menuItems={menuItems}/>
 
       <div className="pos-main">
         <NavBar
@@ -120,7 +120,8 @@ function Home() {
           onSearchChange={setQuery}
           completedOrders={completedOrders}
           shiftSales={shiftSales}/>
-        <Main query={query} 
+        <Main query={query}
+              setQuery={setQuery}
               menuItems={menuItems} 
               category={category} 
               setActiveOrderId={setActiveOrderId} 

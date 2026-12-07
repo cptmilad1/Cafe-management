@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Card from '../../shared/components/masterComponents/Card'
 import startNewOrder from '../utils/startNewOrder'
+import selectOpenOrder from '../utils/selectOpenOrder'
 import { FiPlus, FiShoppingBag } from 'react-icons/fi'
 
 function WelcomeSection({setOrder, setOrderNumber, setActiveOrderId, setSelectedTableId, openOrders, openOrdersVisible, setOpenOrdersVisible}) {
-    const {t} = useTranslation()
+    const {t, i18n} = useTranslation()
     const today = new Intl.DateTimeFormat(i18n.language === "fa" ? "fa-IR" : "en-US", {
         weekday: "long",
         month: "long",
