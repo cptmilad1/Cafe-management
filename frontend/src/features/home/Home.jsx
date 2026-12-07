@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { FiCoffee, FiGrid, FiPackage, FiPlus, FiShoppingBag, FiSun } from "react-icons/fi"
+import { useTranslation } from "react-i18next"
 import NavBar from "../navbar/navbar"
 import Button from "../shared/components/masterComponents/Button"
 import Card from "../shared/components/masterComponents/Card"
@@ -49,6 +50,7 @@ function toMenuItem(product, categoriesById) {
 }
 
 function Home() {
+  const { t, i18n } = useTranslation()
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All")
   const [order, setOrder] = useState([])
@@ -62,6 +64,7 @@ function Home() {
   const [menuLoading, setMenuLoading] = useState(true)
   const [menuError, setMenuError] = useState("")
   const [menuReload, setMenuReload] = useState(0)
+  const [posReload, setPosReload] = useState(0)
   const [tables, setTables] = useState([])
   const [openOrders, setOpenOrders] = useState([])
   const [activeOrderId, setActiveOrderId] = useState(null)
@@ -87,11 +90,11 @@ function Home() {
     const normalizedQuery = query.trim().toLowerCase()
     return menuItems.filter((item) => {
       const matchesQuery = !normalizedQuery ||
-        `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(normalizedQuery)
+        `${item.name} ${item.description} ${item.category} ${t(String(item.name || "").replace(/\s+/g, " ").trim())} ${t(String(item.description || "").replace(/\s+/g, " ").trim())} ${t(String(item.category || "").replace(/\s+/g, " ").trim())}`.toLowerCase().includes(normalizedQuery)
       const matchesCategory = category === "All" || item.category === category
       return matchesQuery && matchesCategory
     })
-  }, [category, menuItems, query])
+  }, [category, menuItems, query, t])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -160,13 +163,13 @@ function Home() {
           setOpenOrders(ordersPayload.data || [])
         }
       } catch (error) {
-        if (active) setToast({ title: 'Could not load orders', message: error.message })
+        if (active) setToast({ title: i18n.t("Could not load orders"), message: i18n.t(error.message) })
       }
     }
 
     loadPosData()
     return () => { active = false }
-  }, [menuReload, activeOrderId])
+  }, [menuReload, posReload, activeOrderId, i18n])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -191,7 +194,10 @@ function Home() {
       }
       return [...current, { productId: item.id, size, milk, quantity: 1 }]
     })
-    setToast({ title: "Added to order", message: `${item.name} is in order #${orderNumber}.` })
+    setToast({
+      title: t("Added to order"),
+      message: t("{{name}} is in order #{{id}}.", { name: t(item.name), id: orderNumber }),
+    })
   }
 
   function changeQuantity(targetLine, change) {
@@ -212,13 +218,26 @@ function Home() {
     setOrderNumber((number) => number + 1)
   }
 
+  function getSavedOptions(notes) {
+    if (!notes) return { size: "regular", milk: false }
+    try {
+      const options = JSON.parse(notes)
+      const validSizes = ["small", "regular", "large"]
+      if (!validSizes.includes(options.size) || typeof options.milk !== "boolean") {
+        return { size: "regular", milk: false }
+      }
+      return { size: options.size, milk: options.milk }
+    } catch {
+      return { size: "regular", milk: false }
+    }
+  }
+
   function selectOpenOrder(openOrder) {
     setActiveOrderId(String(openOrder.id))
     setSelectedTableId(openOrder.table_id ? String(openOrder.table_id) : "")
     setOrder((openOrder.items || []).map((item) => ({
       productId: String(item.product_id),
-      size: "regular",
-      milk: false,
+      ...getSavedOptions(item.notes),
       quantity: Number(item.quantity),
     })))
     setOrderNumber(Number(openOrder.id))
@@ -227,13 +246,11 @@ function Home() {
 
   function normalizedItems() {
     return order.map((line) => {
-      const product = menuItems.find((item) => item.id === line.productId)
       return {
         product_id: Number(line.productId),
         quantity: line.quantity,
         size: line.size,
         milk: line.milk,
-        unit_price: product?.price,
       }
     })
   }
@@ -245,16 +262,20 @@ function Home() {
         table_id: selectedTableId || null,
         items: normalizedItems(),
       }
-      const payload = activeOrderId
-        ? await request(`pos/orders/${activeOrderId}`, { method: "PATCH", body })
-        : await request("pos/orders", { method: "POST", body })
-      const savedId = payload.data?.id
-      setActiveOrderId(savedId ? String(savedId) : activeOrderId)
-      setOrderNumber(savedId ? Number(savedId) : orderNumber)
-      setToast({ title: "Order saved", message: "The unpaid order was saved to the database." })
+      if (activeOrderId) {
+        await request(`pos/orders/${activeOrderId}`, { method: "PATCH", body })
+      } else {
+        await request("pos/orders", { method: "POST", body })
+      }
+      setOrder([])
+      setActiveOrderId(null)
+      setSelectedTableId("")
+      setOrderNumber((number) => number + 1)
+      setToast({ title: t("Order saved"), message: t("The unpaid order was saved to the database.") })
       setOpenOrdersVisible(false)
+      setPosReload((current) => current + 1)
     } catch (error) {
-      setToast({ title: "Could not save order", message: error.message })
+      setToast({ title: t("Could not save order"), message: t(error.message) })
     }
   }
 
@@ -280,26 +301,30 @@ function Home() {
       setShiftSales((amount) => Number((amount + total).toFixed(2)))
       setCompletedOrders((count) => count + 1)
       setToast({
-        title: "Sale completed",
-        message: `Order #${orderId} was paid with ${paymentMethod.toLowerCase()}.`,
+        title: t("Sale completed"),
+        message: t("Order #{{id}} was paid with {{method}}.", {
+          id: orderId,
+          method: t(paymentMethod),
+        }),
       })
       setOrder([])
       setActiveOrderId(null)
       setSelectedTableId("")
       setOrderNumber((number) => number + 1)
+      setPosReload((current) => current + 1)
     } catch (error) {
-      setToast({ title: "Could not complete sale", message: error.message })
+      setToast({ title: t("Could not complete sale"), message: t(error.message) })
     }
   }
 
-  const today = new Intl.DateTimeFormat("en-US", {
+  const today = new Intl.DateTimeFormat(i18n.language === "fa" ? "fa-IR" : "en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   }).format(new Date())
   return (
     <div className="pos-app">
-      <aside className="side-nav" aria-label="Menu sections">
+      <aside className="side-nav" aria-label={t("Menu sections")}>
         <div className="side-nav__logo"><FiCoffee /></div>
         <div className="side-nav__divider" />
         <nav className="side-nav__links">
@@ -312,13 +337,13 @@ function Home() {
               aria-current={category === value ? "page" : undefined}
             >
               <span className="side-nav__icon"><Icon /></span>
-              <span>{label}</span>
+              <span>{t(label)}</span>
             </button>
           ))}
         </nav>
         <div className="side-nav__bottom">
           <span className="side-nav__open-dot" />
-          <span>OPEN</span>
+          <span>{t("OPEN")}</span>
         </div>
       </aside>
 
@@ -334,13 +359,13 @@ function Home() {
           <section className="menu-section" aria-labelledby="menu-heading">
             <div className="welcome-row">
               <div>
-                <p className="welcome-row__date">{today} <span className="welcome-row__dot">·</span> Counter 01</p>
-                <h1 id="menu-heading">Good coffee, <em>good day.</em></h1>
-                <p className="welcome-row__subtitle">Make someone&apos;s day a little better.</p>
+                <p className="welcome-row__date">{today} <span className="welcome-row__dot">·</span> {t("Counter {{number}}", { number: "01" })}</p>
+                <h1 id="menu-heading">{t("Good coffee,")} <em>{t("good day.")}</em></h1>
+                <p className="welcome-row__subtitle">{t("Make someone's day a little better.")}</p>
               </div>
               <Card className="shift-card shift-card--actions">
                 <button type="button" className="shift-card__action" onClick={startNewOrder}>
-                  <FiPlus /> <span>سفارش جدید</span>
+                  <FiPlus /> <span>{t("New order")}</span>
                 </button>
                 <button
                   type="button"
@@ -348,22 +373,24 @@ function Home() {
                   onClick={() => setOpenOrdersVisible((visible) => !visible)}
                   aria-expanded={openOrdersVisible}
                 >
-                  <FiShoppingBag /> <span>سفارش‌های حساب‌نشده</span><b>{openOrders.length}</b>
+                  <FiShoppingBag /> <span>{t("Unpaid orders")}</span><b>{openOrders.length}</b>
                 </button>
                 {openOrdersVisible && (
                   <div className="open-orders-popover">
-                    <strong>سفارش‌های امروز</strong>
+                    <strong>{t("Today's orders")}</strong>
                     {openOrders.length === 0 ? (
-                      <p>سفارش حساب‌نشده‌ای وجود ندارد.</p>
+                      <p>{t("There are no unpaid orders.")}</p>
                     ) : openOrders.map((openOrder) => (
                       <button
                         type="button"
                         key={openOrder.id}
                         onClick={() => selectOpenOrder(openOrder)}
                       >
-                        <span>سفارش #{openOrder.id}</span>
-                        <b>{openOrder.table_name ? `میز ${openOrder.table_name}` : 'بدون میز'}</b>
-                        <small>{openOrder.items?.length || 0} قلم · ${Number(openOrder.total || 0).toFixed(2)}</small>
+                        <span>{t("Order #{{id}}", { id: openOrder.id })}</span>
+                        <b>{openOrder.table_name
+                          ? t("Table {{name}}", { name: openOrder.table_name })
+                          : t("No table")}</b>
+                        <small>{t((openOrder.items?.length || 0) === 1 ? "{{count}} item" : "{{count}} items", { count: openOrder.items?.length || 0 })} · ${Number(openOrder.total || 0).toLocaleString(i18n.language === "fa" ? "fa-IR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</small>
                       </button>
                     ))}
                   </div>
@@ -372,7 +399,7 @@ function Home() {
             </div>
 
             <div className="menu-toolbar">
-              <div className="category-tabs" role="tablist" aria-label="Filter menu by category">
+              <div className="category-tabs" role="tablist" aria-label={t("Filter menu by category")}>
                 {menuCategories.map((item) => (
                   <button
                     type="button"
@@ -382,32 +409,32 @@ function Home() {
                     key={item}
                     onClick={() => setCategory(item)}
                   >
-                    {item}
+                    {t(item)}
                   </button>
                 ))}
               </div>
-              <span className="menu-toolbar__count">{filteredItems.length} items</span>
+              <span className="menu-toolbar__count">{t(filteredItems.length === 1 ? "{{count}} item" : "{{count}} items", { count: filteredItems.length })}</span>
             </div>
 
             {menuLoading ? (
               <Card className="no-results">
                 <span className="no-results__icon"><FiCoffee /></span>
-                <h2>Loading menu</h2>
-                <p>Getting products from the database.</p>
+                <h2>{t("Loading menu")}</h2>
+                <p>{t("Getting products from the database.")}</p>
               </Card>
             ) : menuError ? (
               <Card className="no-results" role="alert">
                 <span className="no-results__icon"><FiCoffee /></span>
-                <h2>Could not load menu</h2>
-                <p>{menuError}</p>
+                <h2>{t("Could not load menu")}</h2>
+                <p>{t(menuError)}</p>
                 <Button variant="outline" onClick={() => setMenuReload((current) => current + 1)}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               </Card>
             ) : filteredItems.length ? (
               <div className="product-grid">
                 {filteredItems.map((item) => {
-                  const options = getOptions(item.id)
+                  const options = getOptions(productOptions, item.id)
                   return (
                     <ProductCard
                       key={item.id}
@@ -424,10 +451,10 @@ function Home() {
             ) : (
               <Card className="no-results">
                 <span className="no-results__icon"><FiCoffee /></span>
-                <h2>No menu items found</h2>
-                <p>Try a different search or category.</p>
+                <h2>{t("No menu items found")}</h2>
+                <p>{t("Try a different search or category.")}</p>
                 <Button variant="outline" onClick={() => { setQuery(""); setCategory("All") }}>
-                  Show all items
+                  {t("Show all items")}
                 </Button>
               </Card>
             )}
@@ -454,7 +481,7 @@ function Home() {
         <div className="toast" role="status" aria-live="polite">
           <span className="toast__check">✓</span>
           <span><strong>{toast.title}</strong><small>{toast.message}</small></span>
-          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification">×</button>
+          <button type="button" onClick={() => setToast(null)} aria-label={t("Dismiss notification")}>×</button>
         </div>
       )}
     </div>

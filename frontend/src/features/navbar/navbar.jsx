@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { FiBell, FiCoffee, FiSearch, FiTrendingUp } from "react-icons/fi"
 import { useNavigate } from "react-router"
+import { useTranslation } from "react-i18next"
 import Button from "../shared/components/masterComponents/Button"
+import LanguageSwitcher from "../locales/LanguageSwitcher"
 
 function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
+  const { t } = useTranslation()
   const [activePopover, setActivePopover] = useState(null)
   const searchRef = useRef(null)
   const navigate = useNavigate()
@@ -26,7 +29,7 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
 
   return (
     <header className="topbar">
-      <a className="brand" href="/" aria-label="Clover and Co. point of sale">
+      <a className="brand" href="/" aria-label={t("Clover and Co. point of sale")}>
         <span className="brand__mark"><FiCoffee /></span>
         <span className="brand__name">clover<span>&</span>co.</span>
       </a>
@@ -38,8 +41,8 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
           type="search"
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search coffee, tea, pastries..."
-          aria-label="Search menu"
+          placeholder={t("Search coffee, tea, pastries...")}
+          aria-label={t("Search menu")}
         />
         <kbd>Ctrl K</kbd>
       </label>
@@ -47,8 +50,11 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
       <div className="topbar__actions">
         <Button
           variant="icon"
-          aria-label="Open accounting dashboard"
-          title={`Today's shift: $${shiftSales.toFixed(2)} from ${completedOrders} orders`}
+          aria-label={t("Open accounting dashboard")}
+          title={t("Today's shift: ${{amount}} from {{count}} orders", {
+            amount: shiftSales.toFixed(2),
+            count: completedOrders,
+          })}
           onClick={() => navigate("/dashboard")}
         >
           <FiTrendingUp />
@@ -57,7 +63,7 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
           <Button
             variant="icon"
             className={activePopover === "notifications" ? "is-active" : ""}
-            aria-label="Notifications"
+            aria-label={t("Notifications")}
             aria-expanded={activePopover === "notifications"}
             onClick={() => togglePopover("notifications")}
           >
@@ -66,15 +72,16 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
           </Button>
           {activePopover === "notifications" && (
             <div className="topbar-popover topbar-popover--right">
-              <span className="eyebrow">NOTIFICATIONS</span>
-              <strong>All caught up</strong>
-              <p>There are no new updates for this shift.</p>
+              <span className="eyebrow">{t("Notifications")}</span>
+              <strong>{t("All caught up")}</strong>
+              <p>{t("There are no new updates for this shift.")}</p>
             </div>
           )}
         </div>
+        <LanguageSwitcher />
         <div className="staff-profile">
           <span className="staff-profile__avatar">A</span>
-          <span className="staff-profile__details"><strong>Alex Morgan</strong><small>Barista</small></span>
+          <span className="staff-profile__details"><strong>Alex Morgan</strong><small>{t("Barista")}</small></span>
         </div>
       </div>
     </header>

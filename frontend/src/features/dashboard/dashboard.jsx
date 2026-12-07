@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import {
   FiAlertCircle,
@@ -19,6 +20,7 @@ import {
   FiX,
 } from "react-icons/fi"
 import request from "../shared/api/createRequest"
+import LanguageSwitcher from "../locales/LanguageSwitcher"
 import "./dashboard.css"
 
 function toUiProduct(product) {
@@ -87,10 +89,8 @@ const navigation = [
   { id: "orders", label: "سفارش‌های حساب‌نشده", icon: FiShoppingBag },
 ]
 
-const money = (amount) => `$${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const dateLabel = (value) => new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`))
-
 function Dashboard() {
+  const { t, i18n } = useTranslation()
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [purchases, setPurchases] = useState([])
@@ -110,6 +110,8 @@ function Dashboard() {
   const [tableForm, setTableForm] = useState(null)
   const [purchaseForm, setPurchaseForm] = useState({ productId: "", quantity: 1, unitCost: "", supplier: "" })
   const [expenseForm, setExpenseForm] = useState({ title: "", category: "قبوض", amount: "", date: new Date().toISOString().slice(0, 10) })
+  const money = (amount) => `$${Number(amount || 0).toLocaleString(i18n.language === "fa" ? "fa-IR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const dateLabel = (value) => new Intl.DateTimeFormat(i18n.language === "fa" ? "fa-IR" : "en-US", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`))
 
   useEffect(() => {
     let active = true
@@ -129,7 +131,7 @@ function Dashboard() {
         setTables((data.tables || []).map((table) => ({ ...table, id: String(table.id) })))
         setOpenOrders(data.openOrders || [])
       } catch (error) {
-        if (active) setNotice(error.message || "داده‌های داشبورد از پایگاه‌داده دریافت نشد.")
+        if (active) setNotice(i18n.t(error.message || "داده‌های داشبورد از پایگاه‌داده دریافت نشد."))
       } finally {
         if (active) setDashboardLoading(false)
       }
@@ -137,7 +139,7 @@ function Dashboard() {
 
     loadDashboard()
     return () => { active = false }
-  }, [dashboardReload])
+  }, [dashboardReload, i18n])
 
   const rangeStart = useMemo(() => {
     const date = new Date()
@@ -169,7 +171,7 @@ function Dashboard() {
   const netProfit = grossProfit - totalExpenses
   const lowStock = products.filter((product) => product.stock <= product.minStock)
   const filteredProducts = soldProducts.filter((product) =>
-    `${product.name} ${product.sku}`.toLowerCase().includes(search.trim().toLowerCase())
+    `${product.name} ${t(String(product.name || "").trim())} ${product.sku}`.toLowerCase().includes(search.trim().toLowerCase())
   )
 
   const chartPoints = useMemo(() => {
@@ -219,22 +221,22 @@ function Dashboard() {
         productForm.id ? `dashboard/products/${productForm.id}` : "dashboard/products",
         { method: productForm.id ? "PUT" : "POST", body }
       )
-      setNotice(productForm.id ? "تغییرات محصول ذخیره شد." : "محصول جدید اضافه شد.")
+      setNotice(t(productForm.id ? "تغییرات محصول ذخیره شد." : "محصول جدید اضافه شد."))
       setModal(null)
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "ذخیره محصول انجام نشد.")
+      setNotice(t(error.message || "ذخیره محصول انجام نشد."))
     }
   }
 
   async function removeProduct(product) {
-    if (!window.confirm(`محصول «${product.name}» حذف شود؟`)) return
+    if (!window.confirm(t("محصول «{{name}}» حذف شود؟", { name: t(product.name) }))) return
     try {
       await request(`dashboard/products/${product.id}`, { method: "DELETE" })
-      setNotice("محصول حذف شد.")
+      setNotice(t("محصول حذف شد."))
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "حذف محصول انجام نشد.")
+      setNotice(t(error.message || "حذف محصول انجام نشد."))
     }
   }
 
@@ -256,26 +258,26 @@ function Dashboard() {
         categoryForm.id ? `dashboard/categories/${categoryForm.id}` : "dashboard/categories",
         { method: categoryForm.id ? "PUT" : "POST", body }
       )
-      setNotice(categoryForm.id ? "دسته‌بندی ویرایش شد." : "دسته‌بندی اضافه شد.")
+      setNotice(t(categoryForm.id ? "دسته‌بندی ویرایش شد." : "دسته‌بندی اضافه شد."))
       setModal(null)
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "ذخیره دسته‌بندی انجام نشد.")
+      setNotice(t(error.message || "ذخیره دسته‌بندی انجام نشد."))
     }
   }
 
   async function removeCategory(category) {
     if (products.some((product) => product.categoryId === category.id)) {
-      setNotice("برای حذف این دسته‌بندی، ابتدا محصولات وابسته را به دستهٔ دیگری منتقل کنید.")
+      setNotice(t("برای حذف این دسته‌بندی، ابتدا محصولات وابسته را به دستهٔ دیگری منتقل کنید."))
       return
     }
-    if (!window.confirm(`دسته‌بندی «${category.name}» حذف شود؟`)) return
+    if (!window.confirm(t("دسته‌بندی «{{name}}» حذف شود؟", { name: t(category.name) }))) return
     try {
       await request(`dashboard/categories/${category.id}`, { method: "DELETE" })
-      setNotice("دسته‌بندی حذف شد.")
+      setNotice(t("دسته‌بندی حذف شد."))
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "حذف دسته‌بندی انجام نشد.")
+      setNotice(t(error.message || "حذف دسته‌بندی انجام نشد."))
     }
   }
 
@@ -298,11 +300,11 @@ function Dashboard() {
           purchase_date: new Date().toISOString().slice(0, 10),
         },
       })
-      setNotice("خرید ثبت شد و موجودی محصول به‌روزرسانی شد.")
+      setNotice(t("خرید ثبت شد و موجودی محصول به‌روزرسانی شد."))
       setModal(null)
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "ثبت خرید انجام نشد.")
+      setNotice(t(error.message || "ثبت خرید انجام نشد."))
     }
   }
 
@@ -323,11 +325,11 @@ function Dashboard() {
           expense_date: expenseForm.date,
         },
       })
-      setNotice("هزینه ثبت شد و در سود خالص لحاظ شد.")
+      setNotice(t("هزینه ثبت شد و در سود خالص لحاظ شد."))
       setModal(null)
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "ثبت هزینه انجام نشد.")
+      setNotice(t(error.message || "ثبت هزینه انجام نشد."))
     }
   }
 
@@ -352,22 +354,22 @@ function Dashboard() {
           },
         }
       )
-      setNotice(tableForm.id ? "اطلاعات میز به‌روزرسانی شد." : "میز جدید اضافه شد.")
+      setNotice(t(tableForm.id ? "اطلاعات میز به‌روزرسانی شد." : "میز جدید اضافه شد."))
       setModal(null)
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "ذخیره میز انجام نشد.")
+      setNotice(t(error.message || "ذخیره میز انجام نشد."))
     }
   }
 
   async function removeTable(table) {
-    if (!window.confirm(`میز «${table.name}» حذف شود؟`)) return
+    if (!window.confirm(t("میز «{{name}}» حذف شود؟", { name: t(table.name) }))) return
     try {
       await request(`dashboard/tables/${table.id}`, { method: "DELETE" })
-      setNotice("میز حذف شد.")
+      setNotice(t("میز حذف شد."))
       setDashboardReload((current) => current + 1)
     } catch (error) {
-      setNotice(error.message || "حذف میز انجام نشد.")
+      setNotice(t(error.message || "حذف میز انجام نشد."))
     }
   }
 
@@ -379,34 +381,35 @@ function Dashboard() {
   const selectedNavigation = navigation.find((item) => item.id === activeView)
 
   return (
-    <div className="accounting-app" dir="rtl">
+    <div className="accounting-app" dir={i18n.dir()}>
       <aside className="accounting-sidebar">
-        <Link className="accounting-brand" to="/" aria-label="بازگشت به صندوق کافه">
+        <Link className="accounting-brand" to="/" aria-label={t("بازگشت به صندوق کافه")}>
           <span className="accounting-brand__mark"><FiCoffee /></span>
-          <span>clover<span>&</span>co.<small>مدیریت کافه</small></span>
+          <span>clover<span>&</span>co.<small>{t("مدیریت کافه")}</small></span>
         </Link>
-        <p className="accounting-sidebar__caption">مدیریت کسب‌وکار</p>
-        <nav className="accounting-nav" aria-label="بخش‌های حسابداری">
+        <p className="accounting-sidebar__caption">{t("مدیریت کسب‌وکار")}</p>
+        <nav className="accounting-nav" aria-label={t("بخش‌های حسابداری")}>
           {navigation.map(({ id, label, icon: Icon }) => (
             <button type="button" key={id} className={activeView === id ? "is-active" : ""} onClick={() => changeView(id)}>
-              <Icon aria-hidden="true" /><span>{label}</span>
+              <Icon aria-hidden="true" /><span>{t(label)}</span>
               {id === "products" && lowStock.length > 0 && <small>{lowStock.length}</small>}
             </button>
           ))}
         </nav>
         <div className="accounting-sidebar__footer">
           <span className="accounting-open-indicator" />
-          <span>صندوق فعال است</span>
-          <Link to="/" aria-label="بازگشت به صندوق"><FiArrowLeft /></Link>
+          <span>{t("صندوق فعال است")}</span>
+          <Link to="/" aria-label={t("بازگشت به صندوق")}><FiArrowLeft /></Link>
         </div>
       </aside>
 
       <main className="accounting-main">
         <header className="accounting-topbar">
-          <div className="accounting-topbar__crumb"><span>clover&co.</span><b>/</b>{selectedNavigation?.label}</div>
+          <div className="accounting-topbar__crumb"><span>clover&co.</span><b>/</b>{t(selectedNavigation?.label || "داشبورد حسابداری")}</div>
           <div className="accounting-topbar__actions">
-            <span className="accounting-demo-badge">داده‌های پایگاه‌داده</span>
-            <Link className="accounting-back-link" to="/"><FiCoffee /> بازگشت به صندوق</Link>
+            <span className="accounting-demo-badge">{t("داده‌های پایگاه‌داده")}</span>
+            <LanguageSwitcher />
+            <Link className="accounting-back-link" to="/"><FiCoffee /> {t("بازگشت به صندوق")}</Link>
             <span className="accounting-avatar">A</span>
           </div>
         </header>
@@ -414,47 +417,47 @@ function Dashboard() {
         <div className="accounting-content">
           <div className="accounting-heading">
             <div>
-              <p className="accounting-eyebrow">مدیریت مالی و انبار</p>
-              <h1>{selectedNavigation?.label || "داشبورد حسابداری"}</h1>
-              <p className="accounting-heading__sub">نمایی روشن از فروش، سود و وضعیت موجودی کافه</p>
+              <p className="accounting-eyebrow">{t("مدیریت مالی و انبار")}</p>
+              <h1>{t(selectedNavigation?.label || "داشبورد حسابداری")}</h1>
+              <p className="accounting-heading__sub">{t("نمایی روشن از فروش، سود و وضعیت موجودی کافه")}</p>
             </div>
             <div className="accounting-heading__actions">
               <label className="accounting-range">
-                <span>بازه گزارش</span>
-                <select value={range} onChange={(event) => setRange(Number(event.target.value))} aria-label="بازه گزارش">
-                  {ranges.map((item) => <option value={item.days} key={item.days}>{item.label}</option>)}
+                <span>{t("بازه گزارش")}</span>
+                <select value={range} onChange={(event) => setRange(Number(event.target.value))} aria-label={t("بازه گزارش")}>
+                  {ranges.map((item) => <option value={item.days} key={item.days}>{t(item.label)}</option>)}
                 </select>
               </label>
-              {activeView === "products" && <button className="accounting-button accounting-button--primary" onClick={() => openProductForm()}><FiPlus /> افزودن محصول</button>}
-              {activeView === "categories" && <button className="accounting-button accounting-button--primary" onClick={() => openCategoryForm()}><FiPlus /> افزودن دسته</button>}
-              {activeView === "tables" && <button className="accounting-button accounting-button--primary" onClick={() => openTableForm()}><FiPlus /> افزودن میز</button>}
-              {activeView === "purchases" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> ثبت خرید</button>}
-              {activeView === "overview" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> ثبت خرید جدید</button>}
-              {(activeView === "expenses" || activeView === "overview") && <button className="accounting-button accounting-button--light" onClick={openExpenseForm}><FiPlus /> ثبت هزینه</button>}
+              {activeView === "products" && <button className="accounting-button accounting-button--primary" onClick={() => openProductForm()}><FiPlus /> {t("افزودن محصول")}</button>}
+              {activeView === "categories" && <button className="accounting-button accounting-button--primary" onClick={() => openCategoryForm()}><FiPlus /> {t("افزودن دسته")}</button>}
+              {activeView === "tables" && <button className="accounting-button accounting-button--primary" onClick={() => openTableForm()}><FiPlus /> {t("افزودن میز")}</button>}
+              {activeView === "purchases" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> {t("ثبت خرید")}</button>}
+              {activeView === "overview" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> {t("ثبت خرید جدید")}</button>}
+              {(activeView === "expenses" || activeView === "overview") && <button className="accounting-button accounting-button--light" onClick={openExpenseForm}><FiPlus /> {t("ثبت هزینه")}</button>}
             </div>
           </div>
 
-          {dashboardLoading && <div className="accounting-demo-note"><FiAlertCircle /> در حال دریافت داده‌های واقعی از پایگاه‌داده...</div>}
-          {notice && <div className="accounting-notice" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="بستن پیام"><FiX /></button></div>}
+          {dashboardLoading && <div className="accounting-demo-note"><FiAlertCircle /> {t("در حال دریافت داده‌های واقعی از پایگاه‌داده...")}</div>}
+          {notice && <div className="accounting-notice" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label={t("بستن پیام")}><FiX /></button></div>}
 
           {activeView === "overview" && (
             <>
-              <section className="accounting-metrics" aria-label="خلاصه عملکرد">
-                <MetricCard title="فروش خالص" value={money(totalSales)} detail={`${filteredSales.length} قلم فروش در این بازه`} icon={FiTrendingUp} tone="orange" />
-                <MetricCard title="سود خالص تخمینی" value={money(netProfit)} detail={`${totalSales ? Math.round((netProfit / totalSales) * 100) : 0}٪ پس از هزینه‌ها`} icon={FiBarChart2} tone={netProfit < 0 ? "orange" : "green"} />
-                <MetricCard title="خرید و هزینه کالا" value={money(totalPurchases)} detail={`${filteredPurchases.length} خرید ثبت‌شده`} icon={FiArrowDownLeft} tone="brown" />
-                <MetricCard title="ارزش موجودی" value={money(products.reduce((sum, product) => sum + product.stock * product.cost, 0))} detail={`${products.reduce((sum, product) => sum + product.stock, 0)} واحد کالا`} icon={FiBox} tone="gold" />
+              <section className="accounting-metrics" aria-label={t("خلاصه عملکرد")}>
+                <MetricCard title={t("فروش خالص")} value={money(totalSales)} detail={t(filteredSales.length === 1 ? "{{count}} sale in this period" : "{{count}} sales in this period", { count: filteredSales.length })} icon={FiTrendingUp} tone="orange" />
+                <MetricCard title={t("سود خالص تخمینی")} value={money(netProfit)} detail={t("{{percent}}٪ پس از هزینه‌ها", { percent: totalSales ? Math.round((netProfit / totalSales) * 100) : 0 })} icon={FiBarChart2} tone={netProfit < 0 ? "orange" : "green"} />
+                <MetricCard title={t("خرید و هزینه کالا")} value={money(totalPurchases)} detail={t(filteredPurchases.length === 1 ? "{{count}} purchase recorded" : "{{count}} purchases recorded", { count: filteredPurchases.length })} icon={FiArrowDownLeft} tone="brown" />
+                <MetricCard title={t("ارزش موجودی")} value={money(products.reduce((sum, product) => sum + product.stock * product.cost, 0))} detail={t(products.reduce((sum, product) => sum + product.stock, 0) === 1 ? "{{count}} unit in stock" : "{{count}} units in stock", { count: products.reduce((sum, product) => sum + product.stock, 0) })} icon={FiBox} tone="gold" />
               </section>
 
               <section className="accounting-overview-grid">
                 <article className="accounting-card accounting-chart-card">
                   <div className="accounting-card__header">
-                    <div><h2>روند فروش</h2><p>مبلغ فروش روزانه در بازه انتخابی</p></div>
+                    <div><h2>{t("روند فروش")}</h2><p>{t("مبلغ فروش روزانه در بازه انتخابی")}</p></div>
                     <span className="accounting-chart-total">{money(totalSales)}</span>
                   </div>
                   <div className="accounting-chart">
-                    <div className="accounting-chart__axis"><span>{money(Math.max(...chartPoints.map((point) => point.amount), 0))}</span><span>۰</span></div>
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="نمودار روند فروش">
+                    <div className="accounting-chart__axis"><span>{money(Math.max(...chartPoints.map((point) => point.amount), 0))}</span><span>{new Intl.NumberFormat(i18n.language === "fa" ? "fa-IR" : "en-US").format(0)}</span></div>
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={t("نمودار روند فروش")}>
                       <defs><linearGradient id="sales-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#e58b48" stopOpacity=".24" /><stop offset="100%" stopColor="#e58b48" stopOpacity="0" /></linearGradient></defs>
                       {[20, 43, 66, 89].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="#f0ece7" strokeWidth=".5" />)}
                       <path d={`${chartPath} L 92 100 L 8 100 Z`} fill="url(#sales-area)" />
@@ -470,45 +473,45 @@ function Dashboard() {
                 </article>
 
                 <article className="accounting-card accounting-best-card">
-                  <div className="accounting-card__header"><div><h2>عملکرد محصولات</h2><p>بر اساس تعداد فروش</p></div><FiTrendingUp className="accounting-card__header-icon" /></div>
+                  <div className="accounting-card__header"><div><h2>{t("عملکرد محصولات")}</h2><p>{t("بر اساس تعداد فروش")}</p></div><FiTrendingUp className="accounting-card__header-icon" /></div>
                   <div className="accounting-ranking">
                     {soldProducts.slice(0, 4).map((product, index) => (
                       <div className="accounting-ranking__item" key={product.id}>
                         <span className={`accounting-ranking__number accounting-ranking__number--${index + 1}`}>{index + 1}</span>
-                        <span className="accounting-ranking__name">{product.name}<small>{categoryName(categories, product.categoryId)}</small></span>
-                        <strong>{product.sold}<small> عدد</small></strong>
+                        <span className="accounting-ranking__name">{t(String(product.name || "").trim())}<small>{t(categoryName(categories, product.categoryId))}</small></span>
+                        <strong>{t(product.sold === 1 ? "{{count}} unit" : "{{count}} units", { count: product.sold })}</strong>
                       </div>
                     ))}
                   </div>
-                  <button className="accounting-text-button" onClick={() => changeView("sales")}>مشاهده گزارش فروش <FiArrowLeft /></button>
+                  <button className="accounting-text-button" onClick={() => changeView("sales")}>{t("مشاهده گزارش فروش")} <FiArrowLeft /></button>
                 </article>
               </section>
 
               <section className="accounting-lower-grid">
                 <article className="accounting-card">
-                  <div className="accounting-card__header"><div><h2>نیازمند شارژ فوری</h2><p>محصولاتی که موجودی‌شان به حداقل رسیده</p></div><span className="accounting-alert-count">{lowStock.length}</span></div>
+                  <div className="accounting-card__header"><div><h2>{t("نیازمند شارژ فوری")}</h2><p>{t("محصولاتی که موجودی‌شان به حداقل رسیده")}</p></div><span className="accounting-alert-count">{lowStock.length}</span></div>
                   {lowStock.length ? (
                     <div className="accounting-stock-list">
                       {lowStock.slice(0, 4).map((product) => (
                         <div className="accounting-stock-list__item" key={product.id}>
                           <span className="accounting-stock-list__icon"><FiBox /></span>
-                          <span>{product.name}<small>حداقل موجودی: {product.minStock}</small></span>
-                          <strong className="accounting-stock-list__qty">{product.stock} عدد</strong>
-                          <button type="button" aria-label={`ویرایش ${product.name}`} onClick={() => openProductForm(product)}><FiEdit2 /></button>
+                          <span>{t(String(product.name || "").trim())}<small>{t("حداقل موجودی: {{count}}", { count: product.minStock })}</small></span>
+                          <strong className="accounting-stock-list__qty">{t(product.stock === 1 ? "{{count}} unit" : "{{count}} units", { count: product.stock })}</strong>
+                          <button type="button" aria-label={t("ویرایش {{name}}", { name: t(product.name) })} onClick={() => openProductForm(product)}><FiEdit2 /></button>
                         </div>
                       ))}
                     </div>
-                  ) : <p className="accounting-empty">همه محصولات موجودی کافی دارند.</p>}
-                  <button className="accounting-text-button" onClick={() => changeView("products")}>مدیریت موجودی <FiArrowLeft /></button>
+                  ) : <p className="accounting-empty">{t("همه محصولات موجودی کافی دارند.")}</p>}
+                  <button className="accounting-text-button" onClick={() => changeView("products")}>{t("مدیریت موجودی")} <FiArrowLeft /></button>
                 </article>
                 <article className="accounting-card accounting-profit-card">
-                  <div className="accounting-card__header"><div><h2>خلاصه سود و زیان</h2><p>گزارش بازه انتخابی</p></div><FiBarChart2 className="accounting-card__header-icon" /></div>
-                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--sales" />درآمد فروش</span><strong>{money(totalSales)}</strong></div>
-                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--cost" />بهای تمام‌شده کالای فروش‌رفته</span><strong>− {money(costOfGoods)}</strong></div>
-                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--expense" />هزینه‌های عملیاتی</span><strong>− {money(totalExpenses)}</strong></div>
-                  <div className="accounting-profit-row accounting-profit-row--subtotal"><span>سود ناخالص</span><strong>{money(grossProfit)}</strong></div>
-                  <div className="accounting-profit-row accounting-profit-row--total"><span>{netProfit < 0 ? "زیان خالص" : "سود خالص تخمینی"}</span><strong className={netProfit < 0 ? "is-loss" : ""}>{money(netProfit)}</strong></div>
-                  <p className="accounting-profit-footnote">هزینه خرید موجودی در جریان نقدی ثبت می‌شود؛ سود با بهای تمام‌شدهٔ کالای فروش‌رفته محاسبه شده است.</p>
+                  <div className="accounting-card__header"><div><h2>{t("خلاصه سود و زیان")}</h2><p>{t("گزارش بازه انتخابی")}</p></div><FiBarChart2 className="accounting-card__header-icon" /></div>
+                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--sales" />{t("درآمد فروش")}</span><strong>{money(totalSales)}</strong></div>
+                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--cost" />{t("بهای تمام‌شده کالای فروش‌رفته")}</span><strong>− {money(costOfGoods)}</strong></div>
+                  <div className="accounting-profit-row"><span><i className="accounting-dot accounting-dot--expense" />{t("هزینه‌های عملیاتی")}</span><strong>− {money(totalExpenses)}</strong></div>
+                  <div className="accounting-profit-row accounting-profit-row--subtotal"><span>{t("سود ناخالص")}</span><strong>{money(grossProfit)}</strong></div>
+                  <div className="accounting-profit-row accounting-profit-row--total"><span>{t(netProfit < 0 ? "زیان خالص" : "سود خالص تخمینی")}</span><strong className={netProfit < 0 ? "is-loss" : ""}>{money(netProfit)}</strong></div>
+                  <p className="accounting-profit-footnote">{t("هزینه خرید موجودی در جریان نقدی ثبت می‌شود؛ سود با بهای تمام‌شدهٔ کالای فروش‌رفته محاسبه شده است.")}</p>
                 </article>
               </section>
             </>
@@ -517,23 +520,23 @@ function Dashboard() {
           {activeView === "products" && (
             <section className="accounting-card accounting-table-card">
               <div className="accounting-card__header accounting-table-heading">
-                <div><h2>فهرست محصولات</h2><p>قیمت، بهای خرید و موجودی هر محصول</p></div>
-                <input className="accounting-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجوی نام یا کد کالا" aria-label="جست‌وجوی محصول" />
+                <div><h2>{t("فهرست محصولات")}</h2><p>{t("قیمت، بهای خرید و موجودی هر محصول")}</p></div>
+                <input className="accounting-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("جست‌وجوی نام یا کد کالا")} aria-label={t("جست‌وجوی محصول")} />
               </div>
               <div className="accounting-table-wrap"><table className="accounting-table">
-                <thead><tr><th>محصول</th><th>دسته‌بندی</th><th>قیمت فروش</th><th>بهای خرید</th><th>موجودی</th><th>فروش این بازه</th><th>عملیات</th></tr></thead>
+                <thead><tr><th>{t("محصول")}</th><th>{t("دسته‌بندی")}</th><th>{t("قیمت فروش")}</th><th>{t("بهای خرید")}</th><th>{t("موجودی")}</th><th>{t("فروش این بازه")}</th><th>{t("عملیات")}</th></tr></thead>
                 <tbody>{filteredProducts.map((product) => (
                   <tr key={product.id}>
-                    <td><strong>{product.name}</strong><small>{product.sku || "بدون کد"}</small></td>
-                    <td>{categoryName(categories, product.categoryId)}</td>
+                    <td><strong>{t(String(product.name || "").trim())}</strong><small>{product.sku || t("بدون کد")}</small></td>
+                    <td>{t(categoryName(categories, product.categoryId))}</td>
                     <td>{money(product.price)}</td><td>{money(product.cost)}</td>
-                    <td><span className={product.stock <= product.minStock ? "accounting-stock-pill is-low" : "accounting-stock-pill"}>{product.stock} عدد{product.stock <= product.minStock && " · شارژ"}</span></td>
-                    <td>{product.sold} عدد</td>
-                    <td><span className="accounting-row-actions"><button title="ویرایش و جزئیات" onClick={() => openProductForm(product)}><FiEdit2 /></button><button title="حذف محصول" onClick={() => removeProduct(product)}><FiTrash2 /></button></span></td>
+                    <td><span className={product.stock <= product.minStock ? "accounting-stock-pill is-low" : "accounting-stock-pill"}>{t(product.stock === 1 ? "{{count}} unit" : "{{count}} units", { count: product.stock })}{product.stock <= product.minStock && ` · ${t("شارژ")}`}</span></td>
+                    <td>{t(product.sold === 1 ? "{{count}} unit" : "{{count}} units", { count: product.sold })}</td>
+                    <td><span className="accounting-row-actions"><button title={t("ویرایش و جزئیات")} onClick={() => openProductForm(product)}><FiEdit2 /></button><button title={t("حذف محصول")} onClick={() => removeProduct(product)}><FiTrash2 /></button></span></td>
                   </tr>
                 ))}</tbody>
               </table></div>
-              {!filteredProducts.length && <p className="accounting-empty">محصولی با این مشخصات پیدا نشد.</p>}
+              {!filteredProducts.length && <p className="accounting-empty">{t("محصولی با این مشخصات پیدا نشد.")}</p>}
             </section>
           )}
 
@@ -543,22 +546,22 @@ function Dashboard() {
                 const count = products.filter((product) => product.categoryId === category.id).length
                 return <article className="accounting-card accounting-category-card" key={category.id}>
                   <span className="accounting-category-card__icon"><FiTag /></span>
-                  <div><h2>{category.name}</h2><p>{category.description || "بدون توضیحات"}</p><small>{count} محصول</small></div>
-                  <span className="accounting-row-actions"><button aria-label={`ویرایش ${category.name}`} onClick={() => openCategoryForm(category)}><FiEdit2 /></button><button aria-label={`حذف ${category.name}`} onClick={() => removeCategory(category)}><FiTrash2 /></button></span>
+                  <div><h2>{t(String(category.name || "").trim())}</h2><p>{t(String(category.description || "بدون توضیحات").trim())}</p><small>{t(count === 1 ? "{{count}} product" : "{{count}} products", { count })}</small></div>
+                  <span className="accounting-row-actions"><button aria-label={t("ویرایش {{name}}", { name: t(category.name) })} onClick={() => openCategoryForm(category)}><FiEdit2 /></button><button aria-label={t("حذف {{name}}", { name: t(category.name) })} onClick={() => removeCategory(category)}><FiTrash2 /></button></span>
                 </article>
               })}
-              {!categories.length && <article className="accounting-card accounting-empty">هنوز دسته‌بندی ثبت نشده است.</article>}
+              {!categories.length && <article className="accounting-card accounting-empty">{t("هنوز دسته‌بندی ثبت نشده است.")}</article>}
             </section>
           )}
 
           {activeView === "sales" && (
             <section className="accounting-card accounting-table-card">
-              <div className="accounting-card__header"><div><h2>محصولات فروخته‌شده</h2><p>مقایسه پرفروش‌ترین و کم‌فروش‌ترین محصولات در {ranges.find((item) => item.days === range)?.label}</p></div></div>
+              <div className="accounting-card__header"><div><h2>{t("محصولات فروخته‌شده")}</h2><p>{t("مقایسه پرفروش‌ترین و کم‌فروش‌ترین محصولات در {{range}}", { range: t(ranges.find((item) => item.days === range)?.label) })}</p></div></div>
               <div className="accounting-table-wrap"><table className="accounting-table">
-                <thead><tr><th>رتبه</th><th>محصول</th><th>تعداد فروش</th><th>درآمد</th><th>سود ناخالص</th><th>سهم از فروش</th></tr></thead>
+                <thead><tr><th>{t("رتبه")}</th><th>{t("محصول")}</th><th>{t("تعداد فروش")}</th><th>{t("درآمد")}</th><th>{t("سود ناخالص")}</th><th>{t("سهم از فروش")}</th></tr></thead>
                 <tbody>{soldProducts.map((product, index) => {
                   const revenue = product.sold * product.price
-                  return <tr key={product.id}><td><span className={`accounting-ranking__number accounting-ranking__number--${index + 1}`}>{index + 1}</span></td><td><strong>{product.name}</strong><small>{categoryName(categories, product.categoryId)}</small></td><td>{product.sold} عدد</td><td>{money(revenue)}</td><td>{money(product.sold * (product.price - product.cost))}</td><td>{totalSales ? Math.round(revenue / totalSales * 100) : 0}٪</td></tr>
+                  return <tr key={product.id}><td><span className={`accounting-ranking__number accounting-ranking__number--${index + 1}`}>{index + 1}</span></td><td><strong>{t(String(product.name || "").trim())}</strong><small>{t(categoryName(categories, product.categoryId))}</small></td><td>{t("{{count}} عدد", { count: product.sold })}</td><td>{money(revenue)}</td><td>{money(product.sold * (product.price - product.cost))}</td><td>{t("{{count}}٪", { count: totalSales ? Math.round(revenue / totalSales * 100) : 0 })}</td></tr>
                 })}</tbody>
               </table></div>
             </section>
@@ -566,12 +569,12 @@ function Dashboard() {
 
           {activeView === "purchases" && (
             <section className="accounting-card accounting-table-card">
-              <div className="accounting-card__header"><div><h2>سوابق خرید و تأمین کالا</h2><p>ثبت خرید، افزایش خودکار موجودی و به‌روزرسانی بهای خرید</p></div><strong className="accounting-chart-total">{money(totalPurchases)}</strong></div>
+              <div className="accounting-card__header"><div><h2>{t("سوابق خرید و تأمین کالا")}</h2><p>{t("ثبت خرید، افزایش خودکار موجودی و به‌روزرسانی بهای خرید")}</p></div><strong className="accounting-chart-total">{money(totalPurchases)}</strong></div>
               <div className="accounting-table-wrap"><table className="accounting-table">
-                <thead><tr><th>تاریخ</th><th>محصول</th><th>تأمین‌کننده</th><th>تعداد</th><th>قیمت واحد</th><th>جمع خرید</th></tr></thead>
-                <tbody>{filteredPurchases.map((purchase) => <tr key={purchase.id}><td>{dateLabel(purchase.date)}</td><td><strong>{products.find((item) => item.id === purchase.productId)?.name || "محصول حذف‌شده"}</strong></td><td>{purchase.supplier}</td><td>{purchase.quantity}</td><td>{money(purchase.unitCost)}</td><td>{money(purchase.quantity * purchase.unitCost)}</td></tr>)}</tbody>
+                <thead><tr><th>{t("تاریخ")}</th><th>{t("محصول")}</th><th>{t("تأمین‌کننده")}</th><th>{t("تعداد")}</th><th>{t("قیمت واحد")}</th><th>{t("جمع خرید")}</th></tr></thead>
+                <tbody>{filteredPurchases.map((purchase) => <tr key={purchase.id}><td>{dateLabel(purchase.date)}</td><td><strong>{t(products.find((item) => item.id === purchase.productId)?.name || "محصول حذف‌شده")}</strong></td><td>{purchase.supplier}</td><td>{purchase.quantity}</td><td>{money(purchase.unitCost)}</td><td>{money(purchase.quantity * purchase.unitCost)}</td></tr>)}</tbody>
               </table></div>
-              {!filteredPurchases.length && <p className="accounting-empty">در این بازه خریدی ثبت نشده است.</p>}
+              {!filteredPurchases.length && <p className="accounting-empty">{t("در این بازه خریدی ثبت نشده است.")}</p>}
             </section>
           )}
           {activeView === "tables" && (
@@ -581,138 +584,138 @@ function Dashboard() {
                   <span className="accounting-category-card__icon"><FiGrid /></span>
                   <div>
                     <h2>{table.name}</h2>
-                    <p>ظرفیت: {table.capacity} نفر</p>
+                    <p>{t(table.capacity === 1 ? "Capacity: {{count}} person" : "Capacity: {{count}} people", { count: table.capacity })}</p>
                     <small className={`accounting-table-status is-${table.status}`}>{
-                      table.status === 'available' ? 'آزاد' :
+                      t(table.status === 'available' ? 'آزاد' :
                       table.status === 'occupied' ? 'اشغال‌شده' :
-                      table.status === 'reserved' ? 'رزرو شده' : 'غیرفعال'
+                      table.status === 'reserved' ? 'رزرو شده' : 'غیرفعال')
                     }</small>
                   </div>
                   <span className="accounting-row-actions">
-                    <button aria-label={`ویرایش ${table.name}`} onClick={() => openTableForm(table)}><FiEdit2 /></button>
-                    <button aria-label={`حذف ${table.name}`} onClick={() => removeTable(table)}><FiTrash2 /></button>
+                    <button aria-label={t("ویرایش {{name}}", { name: t(table.name) })} onClick={() => openTableForm(table)}><FiEdit2 /></button>
+                    <button aria-label={t("حذف {{name}}", { name: t(table.name) })} onClick={() => removeTable(table)}><FiTrash2 /></button>
                   </span>
                 </article>
               ))}
-              {!tables.length && <article className="accounting-card accounting-empty">هنوز میزی ثبت نشده است.</article>}
+              {!tables.length && <article className="accounting-card accounting-empty">{t("هنوز میزی ثبت نشده است.")}</article>}
             </section>
           )}
 
           {activeView === "orders" && (
             <section className="accounting-card accounting-table-card">
               <div className="accounting-card__header">
-                <div><h2>سفارش‌های حساب‌نشده امروز</h2><p>نمایش بر اساس میز و شناسهٔ سفارش</p></div>
-                <strong className="accounting-chart-total">{openOrders.length} سفارش</strong>
+                <div><h2>{t("سفارش‌های حساب‌نشده امروز")}</h2><p>{t("نمایش بر اساس میز و شناسهٔ سفارش")}</p></div>
+                <strong className="accounting-chart-total">{t(openOrders.length === 1 ? "{{count}} order" : "{{count}} orders", { count: openOrders.length })}</strong>
               </div>
               <div className="accounting-open-orders">
                 {openOrders.map((order) => (
                   <article className="accounting-open-order" key={order.id}>
                     <header>
                       <div>
-                        <small>شماره میز</small>
-                        <strong>{order.table_name || 'بدون میز'}</strong>
+                        <small>{t("شماره میز")}</small>
+                        <strong>{order.table_name ? t(order.table_name) : t("بدون میز")}</strong>
                       </div>
                       <div>
-                        <small>شناسهٔ سفارش</small>
+                        <small>{t("شناسهٔ سفارش")}</small>
                         <strong>#{order.id}</strong>
                       </div>
                     </header>
                     <div className="accounting-open-order__items">
                       {(order.items || []).map((item) => (
                         <div key={item.id || `${order.id}-${item.product_id}`}>
-                          <span>{item.product_name}</span>
+                          <span>{t(item.product_name)}</span>
                           <b>{item.quantity} × {money(item.unit_price)}</b>
                         </div>
                       ))}
                     </div>
                     <footer>
-                      <span>جمع امروز</span>
+                      <span>{t("جمع امروز")}</span>
                       <strong>{money(order.total)}</strong>
                     </footer>
                   </article>
                 ))}
-                {!openOrders.length && <p className="accounting-empty">سفارش حساب‌نشده‌ای برای امروز وجود ندارد.</p>}
+                {!openOrders.length && <p className="accounting-empty">{t("سفارش حساب‌نشده‌ای برای امروز وجود ندارد.")}</p>}
               </div>
             </section>
           )}
 
           {activeView === "expenses" && (
             <section className="accounting-card accounting-table-card">
-              <div className="accounting-card__header"><div><h2>هزینه‌های عملیاتی</h2><p>ثبت هزینه‌های جاری و اثر آن‌ها بر سود خالص</p></div><strong className="accounting-chart-total">{money(totalExpenses)}</strong></div>
+              <div className="accounting-card__header"><div><h2>{t("هزینه‌های عملیاتی")}</h2><p>{t("ثبت هزینه‌های جاری و اثر آن‌ها بر سود خالص")}</p></div><strong className="accounting-chart-total">{money(totalExpenses)}</strong></div>
               <div className="accounting-table-wrap"><table className="accounting-table">
-                <thead><tr><th>تاریخ</th><th>عنوان هزینه</th><th>دسته هزینه</th><th>مبلغ</th></tr></thead>
-                <tbody>{filteredExpenses.map((expense) => <tr key={expense.id}><td>{dateLabel(expense.date)}</td><td><strong>{expense.title}</strong></td><td>{expense.category}</td><td>{money(expense.amount)}</td></tr>)}</tbody>
+                <thead><tr><th>{t("تاریخ")}</th><th>{t("عنوان هزینه")}</th><th>{t("دسته هزینه")}</th><th>{t("مبلغ")}</th></tr></thead>
+                <tbody>{filteredExpenses.map((expense) => <tr key={expense.id}><td>{dateLabel(expense.date)}</td><td><strong>{expense.title}</strong></td><td>{t(expense.category)}</td><td>{money(expense.amount)}</td></tr>)}</tbody>
               </table></div>
-              {!filteredExpenses.length && <p className="accounting-empty">در این بازه هزینه‌ای ثبت نشده است.</p>}
+              {!filteredExpenses.length && <p className="accounting-empty">{t("در این بازه هزینه‌ای ثبت نشده است.")}</p>}
             </section>
           )}
-          <footer className="accounting-footer"><span>گزارش‌ها براساس {ranges.find((item) => item.days === range)?.label} نمایش داده می‌شوند.</span><span>داده‌های پایگاه‌داده · clover&co.</span></footer>
+          <footer className="accounting-footer"><span>{t("گزارش‌ها براساس {{range}} نمایش داده می‌شوند.", { range: t(ranges.find((item) => item.days === range)?.label) })}</span><span>{t("داده‌های پایگاه‌داده")} · clover&co.</span></footer>
         </div>
       </main>
 
-      {modal?.type === "product" && <Modal title={productForm.id ? "ویرایش و جزئیات محصول" : "افزودن محصول"} onClose={() => setModal(null)}>
+      {modal?.type === "product" && <Modal title={t(productForm.id ? "ویرایش و جزئیات محصول" : "افزودن محصول")} onClose={() => setModal(null)}>
         <form className="accounting-form" onSubmit={saveProduct}>
-          <label>نام محصول<input required value={productForm.name} onChange={(event) => setProductForm({ ...productForm, name: event.target.value })} /></label>
+          <label>{t("نام محصول")}<input required value={productForm.name} onChange={(event) => setProductForm({ ...productForm, name: event.target.value })} /></label>
           <div className="accounting-form__row">
-            <label>کد کالا / SKU<input value={productForm.sku} onChange={(event) => setProductForm({ ...productForm, sku: event.target.value })} /></label>
-            <label>دسته‌بندی<select required value={productForm.categoryId} onChange={(event) => setProductForm({ ...productForm, categoryId: event.target.value })}><option value="">انتخاب دسته</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+            <label>{t("کد کالا / SKU")}<input value={productForm.sku} onChange={(event) => setProductForm({ ...productForm, sku: event.target.value })} /></label>
+            <label>{t("دسته‌بندی")}<select required value={productForm.categoryId} onChange={(event) => setProductForm({ ...productForm, categoryId: event.target.value })}><option value="">{t("انتخاب دسته")}</option>{categories.map((category) => <option key={category.id} value={category.id}>{t(category.name)}</option>)}</select></label>
           </div>
           <div className="accounting-form__row accounting-form__row--three">
-            <label>قیمت فروش ($)<input required type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm({ ...productForm, price: event.target.value })} /></label>
-            <label>بهای خرید ($)<input required type="number" min="0" step="0.01" value={productForm.cost} onChange={(event) => setProductForm({ ...productForm, cost: event.target.value })} /></label>
-            <label>موجودی فعلی<input required type="number" min="0" step="1" value={productForm.stock} onChange={(event) => setProductForm({ ...productForm, stock: event.target.value })} /></label>
+            <label>{t("قیمت فروش ($)")}<input required type="number" min="0" step="0.01" value={productForm.price} onChange={(event) => setProductForm({ ...productForm, price: event.target.value })} /></label>
+            <label>{t("بهای خرید ($)")}<input required type="number" min="0" step="0.01" value={productForm.cost} onChange={(event) => setProductForm({ ...productForm, cost: event.target.value })} /></label>
+            <label>{t("موجودی فعلی")}<input required type="number" min="0" step="1" value={productForm.stock} onChange={(event) => setProductForm({ ...productForm, stock: event.target.value })} /></label>
           </div>
-          <label>حداقل موجودی برای هشدار<input required type="number" min="0" step="1" value={productForm.minStock} onChange={(event) => setProductForm({ ...productForm, minStock: event.target.value })} /></label>
-          <label>توضیحات<textarea rows="2" value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} /></label>
-          {!categories.length && <p className="accounting-form__error">برای ثبت محصول ابتدا یک دسته‌بندی بسازید.</p>}
-          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button disabled={!categories.length} className="accounting-button accounting-button--primary" type="submit">ذخیره محصول</button></div>
+          <label>{t("حداقل موجودی برای هشدار")}<input required type="number" min="0" step="1" value={productForm.minStock} onChange={(event) => setProductForm({ ...productForm, minStock: event.target.value })} /></label>
+          <label>{t("توضیحات")}<textarea rows="2" value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} /></label>
+          {!categories.length && <p className="accounting-form__error">{t("برای ثبت محصول ابتدا یک دسته‌بندی بسازید.")}</p>}
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>{t("انصراف")}</button><button disabled={!categories.length} className="accounting-button accounting-button--primary" type="submit">{t("ذخیره محصول")}</button></div>
         </form>
       </Modal>}
 
-      {modal?.type === "table" && <Modal title={tableForm.id ? "ویرایش میز" : "افزودن میز"} onClose={() => setModal(null)}>
+      {modal?.type === "table" && <Modal title={t(tableForm.id ? "ویرایش میز" : "افزودن میز")} onClose={() => setModal(null)}>
         <form className="accounting-form" onSubmit={saveTable}>
-          <label>نام یا شماره میز<input required value={tableForm.name} onChange={(event) => setTableForm({ ...tableForm, name: event.target.value })} /></label>
+          <label>{t("نام یا شماره میز")}<input required value={tableForm.name} onChange={(event) => setTableForm({ ...tableForm, name: event.target.value })} /></label>
           <div className="accounting-form__row">
-            <label>ظرفیت<input required type="number" min="1" step="1" value={tableForm.capacity} onChange={(event) => setTableForm({ ...tableForm, capacity: event.target.value })} /></label>
-            <label>وضعیت<select value={tableForm.status} onChange={(event) => setTableForm({ ...tableForm, status: event.target.value })}><option value="available">آزاد</option><option value="occupied">اشغال‌شده</option><option value="reserved">رزرو شده</option><option value="inactive">غیرفعال</option></select></label>
+            <label>{t("ظرفیت")}<input required type="number" min="1" step="1" value={tableForm.capacity} onChange={(event) => setTableForm({ ...tableForm, capacity: event.target.value })} /></label>
+            <label>{t("وضعیت")}<select value={tableForm.status} onChange={(event) => setTableForm({ ...tableForm, status: event.target.value })}><option value="available">{t("آزاد")}</option><option value="occupied">{t("اشغال‌شده")}</option><option value="reserved">{t("رزرو شده")}</option><option value="inactive">{t("غیرفعال")}</option></select></label>
           </div>
-          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button className="accounting-button accounting-button--primary" type="submit">ذخیره میز</button></div>
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>{t("انصراف")}</button><button className="accounting-button accounting-button--primary" type="submit">{t("ذخیره میز")}</button></div>
         </form>
       </Modal>}
 
-      {modal?.type === "category" && <Modal title={categoryForm.id ? "ویرایش دسته‌بندی" : "افزودن دسته‌بندی"} onClose={() => setModal(null)}>
+      {modal?.type === "category" && <Modal title={t(categoryForm.id ? "ویرایش دسته‌بندی" : "افزودن دسته‌بندی")} onClose={() => setModal(null)}>
         <form className="accounting-form" onSubmit={saveCategory}>
-          <label>نام دسته‌بندی<input required value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} /></label>
-          <label>توضیحات<textarea rows="3" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} /></label>
-          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button className="accounting-button accounting-button--primary" type="submit">ذخیره دسته‌بندی</button></div>
+          <label>{t("نام دسته‌بندی")}<input required value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} /></label>
+          <label>{t("توضیحات")}<textarea rows="3" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} /></label>
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>{t("انصراف")}</button><button className="accounting-button accounting-button--primary" type="submit">{t("ذخیره دسته‌بندی")}</button></div>
         </form>
       </Modal>}
 
-      {modal?.type === "purchase" && <Modal title="ثبت خرید جدید" onClose={() => setModal(null)}>
+      {modal?.type === "purchase" && <Modal title={t("ثبت خرید جدید")} onClose={() => setModal(null)}>
         <form className="accounting-form" onSubmit={savePurchase}>
-          <label>محصول<select required value={purchaseForm.productId} onChange={(event) => {
+          <label>{t("محصول")}<select required value={purchaseForm.productId} onChange={(event) => {
             const product = products.find((item) => item.id === event.target.value)
             setPurchaseForm({ ...purchaseForm, productId: event.target.value, unitCost: product?.cost || "" })
-          }}>{products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}</select></label>
+          }}>{products.map((product) => <option key={product.id} value={product.id}>{t(product.name)}</option>)}</select></label>
           <div className="accounting-form__row">
-            <label>تعداد<input required type="number" min="1" step="1" value={purchaseForm.quantity} onChange={(event) => setPurchaseForm({ ...purchaseForm, quantity: event.target.value })} /></label>
-            <label>قیمت خرید واحد ($)<input required type="number" min="0" step="0.01" value={purchaseForm.unitCost} onChange={(event) => setPurchaseForm({ ...purchaseForm, unitCost: event.target.value })} /></label>
+            <label>{t("تعداد")}<input required type="number" min="1" step="1" value={purchaseForm.quantity} onChange={(event) => setPurchaseForm({ ...purchaseForm, quantity: event.target.value })} /></label>
+            <label>{t("قیمت خرید واحد ($)")}<input required type="number" min="0" step="0.01" value={purchaseForm.unitCost} onChange={(event) => setPurchaseForm({ ...purchaseForm, unitCost: event.target.value })} /></label>
           </div>
-          <label>نام تأمین‌کننده<input value={purchaseForm.supplier} onChange={(event) => setPurchaseForm({ ...purchaseForm, supplier: event.target.value })} placeholder="مثلاً Roastery Co." /></label>
-          <p className="accounting-purchase-total">مبلغ کل خرید <strong>{money(Number(purchaseForm.quantity) * Number(purchaseForm.unitCost))}</strong></p>
-          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button disabled={!products.length} className="accounting-button accounting-button--primary" type="submit">ثبت خرید و افزایش موجودی</button></div>
+          <label>{t("نام تأمین‌کننده")}<input value={purchaseForm.supplier} onChange={(event) => setPurchaseForm({ ...purchaseForm, supplier: event.target.value })} placeholder={t("مثلاً Roastery Co.")} /></label>
+          <p className="accounting-purchase-total">{t("مبلغ کل خرید")} <strong>{money(Number(purchaseForm.quantity) * Number(purchaseForm.unitCost))}</strong></p>
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>{t("انصراف")}</button><button disabled={!products.length} className="accounting-button accounting-button--primary" type="submit">{t("ثبت خرید و افزایش موجودی")}</button></div>
         </form>
       </Modal>}
 
-      {modal?.type === "expense" && <Modal title="ثبت هزینه عملیاتی" onClose={() => setModal(null)}>
+      {modal?.type === "expense" && <Modal title={t("ثبت هزینه عملیاتی")} onClose={() => setModal(null)}>
         <form className="accounting-form" onSubmit={saveExpense}>
-          <label>عنوان هزینه<input required value={expenseForm.title} onChange={(event) => setExpenseForm({ ...expenseForm, title: event.target.value })} placeholder="مثلاً قبض برق" /></label>
+          <label>{t("عنوان هزینه")}<input required value={expenseForm.title} onChange={(event) => setExpenseForm({ ...expenseForm, title: event.target.value })} placeholder={t("مثلاً قبض برق")} /></label>
           <div className="accounting-form__row">
-            <label>دسته هزینه<select value={expenseForm.category} onChange={(event) => setExpenseForm({ ...expenseForm, category: event.target.value })}><option>قبوض</option><option>ملزومات</option><option>اجاره</option><option>حقوق و دستمزد</option><option>تعمیرات</option><option>سایر هزینه‌ها</option></select></label>
-            <label>مبلغ ($)<input required type="number" min="0.01" step="0.01" value={expenseForm.amount} onChange={(event) => setExpenseForm({ ...expenseForm, amount: event.target.value })} /></label>
+            <label>{t("دسته هزینه")}<select value={expenseForm.category} onChange={(event) => setExpenseForm({ ...expenseForm, category: event.target.value })}><option value="قبوض">{t("قبوض")}</option><option value="ملزومات">{t("ملزومات")}</option><option value="اجاره">{t("اجاره")}</option><option value="حقوق و دستمزد">{t("حقوق و دستمزد")}</option><option value="تعمیرات">{t("تعمیرات")}</option><option value="سایر هزینه‌ها">{t("سایر هزینه‌ها")}</option></select></label>
+            <label>{t("مبلغ ($)")}<input required type="number" min="0.01" step="0.01" value={expenseForm.amount} onChange={(event) => setExpenseForm({ ...expenseForm, amount: event.target.value })} /></label>
           </div>
-          <label>تاریخ ثبت<input required type="date" value={expenseForm.date} onChange={(event) => setExpenseForm({ ...expenseForm, date: event.target.value })} /></label>
-          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button className="accounting-button accounting-button--primary" type="submit">ثبت هزینه</button></div>
+          <label>{t("تاریخ ثبت")}<input required type="date" value={expenseForm.date} onChange={(event) => setExpenseForm({ ...expenseForm, date: event.target.value })} /></label>
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>{t("انصراف")}</button><button className="accounting-button accounting-button--primary" type="submit">{t("ثبت هزینه")}</button></div>
         </form>
       </Modal>}
     </div>
@@ -728,9 +731,11 @@ function MetricCard({ title, value, detail, icon: Icon, tone }) {
 }
 
 function Modal({ title, onClose, children }) {
+  const { t } = useTranslation()
+
   return <div className="accounting-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="accounting-modal" role="dialog" aria-modal="true" aria-labelledby="accounting-modal-title">
-      <header><h2 id="accounting-modal-title">{title}</h2><button type="button" onClick={onClose} aria-label="بستن"><FiX /></button></header>
+      <header><h2 id="accounting-modal-title">{title}</h2><button type="button" onClick={onClose} aria-label={t("بستن")}><FiX /></button></header>
       {children}
     </section>
   </div>
