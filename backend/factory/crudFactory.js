@@ -4,7 +4,7 @@ const AppError = require('../utils/appError')
 const tableColumns = {
     users: ['full_name', 'email', 'password_hash', 'is_active'],
     categories: ['name', 'description', 'is_active'],
-    products: ['category_id', 'name', 'description', 'sku', 'price', 'is_available'],
+    products: ['category_id', 'name', 'description', 'sku', 'price', 'cost', 'stock', 'min_stock', 'is_available'],
     cafe_tables: ['name', 'capacity', 'status'],
     orders: ['order_type', 'status', 'payment_status', 'table_id', 'created_by', 'subtotal', 'tax', 'discount', 'notes'],
     order_items: ['customer_id', 'order_id', 'product_id', 'product_name', 'quantity', 'unit_price', 'notes'],

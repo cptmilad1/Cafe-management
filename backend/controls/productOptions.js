@@ -3,7 +3,7 @@ const AppError = require('../utils/appError')
 const crudFactory = require('../factory/crudFactory')
 
 function validator(body, requireAll = false) {
-    const { name, category_id, price, is_available } = body
+    const { name, category_id, price, cost, stock, min_stock, is_available } = body
 
     if (requireAll && (!name || !String(name).trim()))
         throw new AppError(400, 'Please provide a valid product name!')
@@ -15,6 +15,12 @@ function validator(body, requireAll = false) {
         throw new AppError(400, 'Please provide a valid price!')
     if (price !== undefined && (!Number.isFinite(Number(price)) || Number(price) < 0))
         throw new AppError(400, 'Please provide a valid price!')
+    if (cost !== undefined && (!Number.isFinite(Number(cost)) || Number(cost) < 0))
+        throw new AppError(400, 'Please provide a valid product cost!')
+    if (stock !== undefined && (!Number.isInteger(Number(stock)) || Number(stock) < 0))
+        throw new AppError(400, 'Please provide a valid stock quantity!')
+    if (min_stock !== undefined && (!Number.isInteger(Number(min_stock)) || Number(min_stock) < 0))
+        throw new AppError(400, 'Please provide a valid minimum stock quantity!')
     if (is_available !== undefined && typeof is_available !== 'boolean')
         throw new AppError(400, 'Please provide a valid availability status!')
 }

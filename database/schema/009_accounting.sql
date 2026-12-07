@@ -1,0 +1,33 @@
+ALTER TABLE order_items
+  ADD COLUMN IF NOT EXISTS customer_id BIGINT REFERENCES customer(id);
+
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS order_items_id BIGINT REFERENCES order_items(id);
+
+ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS cost NUMERIC(10, 2) NOT NULL DEFAULT 0 CHECK (cost >= 0),
+  ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  ADD COLUMN IF NOT EXISTS min_stock INTEGER NOT NULL DEFAULT 5 CHECK (min_stock >= 0);
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  product_id BIGINT REFERENCES products(id) ON DELETE SET NULL,
+  product_name VARCHAR(150) NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  unit_cost NUMERIC(10, 2) NOT NULL CHECK (unit_cost >= 0),
+  supplier VARCHAR(150) NOT NULL DEFAULT '',
+  purchase_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  category VARCHAR(100) NOT NULL,
+  amount NUMERIC(10, 2) NOT NULL CHECK (amount > 0),
+  expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_purchases_purchase_date ON purchases(purchase_date DESC);
+CREATE INDEX IF NOT EXISTS idx_expenses_expense_date ON expenses(expense_date DESC);

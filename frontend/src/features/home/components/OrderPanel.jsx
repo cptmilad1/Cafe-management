@@ -14,6 +14,10 @@ function OrderPanel({
   onQuantityChange,
   onClear,
   onCheckout,
+  onSave,
+  tables = [],
+  selectedTableId,
+  onTableChange,
 }) {
   const lines = order.map((line) => {
     const item = products.find((product) => product.id === line.productId)
@@ -52,7 +56,15 @@ function OrderPanel({
       </header>
 
       <div className="order-panel__meta">
-        <span><span className="order-panel__live-dot" /> Dine in</span>
+        <label className="order-table-select">
+          <span><span className="order-panel__live-dot" /> میز</span>
+          <select value={selectedTableId || ""} onChange={(event) => onTableChange?.(event.target.value)}>
+            <option value="">بدون میز</option>
+            {tables.map((table) => (
+              <option key={table.id} value={table.id}>{table.name}</option>
+            ))}
+          </select>
+        </label>
         <span>{lines.reduce((sum, line) => sum + line.quantity, 0)} items</span>
       </div>
 
@@ -124,6 +136,9 @@ function OrderPanel({
         </div>
 
         <div className="order-panel__actions">
+          <Button variant="outline" onClick={onSave} disabled={!lines.length}>
+            Save as unpaid
+          </Button>
           <Button variant="primary" className="checkout-button" onClick={() => onCheckout(total)} disabled={!lines.length}>
             Charge {money(total)}
           </Button>

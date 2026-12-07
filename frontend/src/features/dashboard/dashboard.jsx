@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 import {
   FiAlertCircle,
@@ -12,96 +12,63 @@ import {
   FiEdit2,
   FiGrid,
   FiPlus,
+  FiShoppingBag,
   FiTag,
   FiTrash2,
   FiTrendingUp,
   FiX,
 } from "react-icons/fi"
+import request from "../shared/api/createRequest"
 import "./dashboard.css"
 
-const STORAGE_KEYS = {
-  products: "clover-accounting-products",
-  categories: "clover-accounting-categories",
-  purchases: "clover-accounting-purchases",
-  expenses: "clover-accounting-expenses",
-}
-
-const seedCategories = [
-  { id: "cat-coffee", name: "قهوه", description: "نوشیدنی‌های بر پایه قهوه" },
-  { id: "cat-cold", name: "نوشیدنی سرد", description: "نوشیدنی‌های خنک و سرددم" },
-  { id: "cat-tea", name: "چای و دمنوش", description: "چای، ماچا و دمنوش" },
-  { id: "cat-bakery", name: "شیرینی و نان", description: "محصولات تازه روز" },
-]
-
-const seedProducts = [
-  { id: "espresso", name: "اسپرسو", sku: "CF-001", categoryId: "cat-coffee", price: 2.6, cost: 0.82, stock: 46, minStock: 12, description: "دابل شات متعادل و غلیظ" },
-  { id: "cappuccino", name: "کاپوچینو", sku: "CF-002", categoryId: "cat-coffee", price: 3.4, cost: 1.15, stock: 9, minStock: 12, description: "اسپرسو با شیر بخار داده شده" },
-  { id: "flat-white", name: "فلت وایت", sku: "CF-003", categoryId: "cat-coffee", price: 3.6, cost: 1.2, stock: 24, minStock: 10, description: "میکروفوم لطیف و ریسترتو" },
-  { id: "vanilla-latte", name: "لاته وانیلی", sku: "CF-004", categoryId: "cat-coffee", price: 4.1, cost: 1.42, stock: 7, minStock: 10, description: "اسپرسو با وانیل دست‌ساز" },
-  { id: "caramel-latte", name: "لاته کارامل", sku: "CF-005", categoryId: "cat-coffee", price: 4.4, cost: 1.55, stock: 19, minStock: 10, description: "لاته با کارامل شیرین" },
-  { id: "cold-brew", name: "کولد برو", sku: "CL-001", categoryId: "cat-cold", price: 3.9, cost: 1.1, stock: 5, minStock: 10, description: "قهوه سرددم ۱۸ ساعته" },
-  { id: "iced-mocha", name: "آیس موکا", sku: "CL-002", categoryId: "cat-cold", price: 4.6, cost: 1.65, stock: 17, minStock: 8, description: "اسپرسو سرد با شکلات و شیر" },
-  { id: "matcha", name: "ماچا لاته", sku: "TE-001", categoryId: "cat-tea", price: 4.3, cost: 1.58, stock: 13, minStock: 8, description: "ماچای تشریفاتی تازه‌دم" },
-  { id: "chai", name: "چای ماسالا", sku: "TE-002", categoryId: "cat-tea", price: 3.8, cost: 1.22, stock: 6, minStock: 9, description: "چای سیاه با ادویه‌های گرم" },
-  { id: "croissant", name: "کروسان کره‌ای", sku: "BK-001", categoryId: "cat-bakery", price: 3.2, cost: 1.05, stock: 18, minStock: 8, description: "لایه‌ای و تازه پخته‌شده" },
-  { id: "blueberry-muffin", name: "مافین بلوبری", sku: "BK-002", categoryId: "cat-bakery", price: 3.5, cost: 1.18, stock: 4, minStock: 8, description: "مافین نرم با بلوبری تازه" },
-  { id: "banana-bread", name: "نان موزی", sku: "BK-003", categoryId: "cat-bakery", price: 3.7, cost: 1.24, stock: 11, minStock: 6, description: "نان موزی با گردوی برشته" },
-]
-
-const salePattern = [
-  ["espresso", 18], ["vanilla-latte", 14], ["croissant", 11], ["cold-brew", 10],
-  ["cappuccino", 9], ["caramel-latte", 8], ["matcha", 7], ["blueberry-muffin", 6],
-  ["flat-white", 6], ["chai", 5], ["iced-mocha", 5], ["banana-bread", 4],
-]
-
-function readStored(key, fallback) {
-  try {
-    const stored = window.localStorage.getItem(key)
-    return stored ? JSON.parse(stored) : fallback
-  } catch (error) {
-    console.error(`Could not load ${key} from local storage.`, error)
-    return fallback
+function toUiProduct(product) {
+  return {
+    ...product,
+    id: String(product.id),
+    categoryId: product.category_id == null ? "" : String(product.category_id),
+    price: Number(product.price),
+    cost: Number(product.cost),
+    stock: Number(product.stock),
+    minStock: Number(product.min_stock),
   }
 }
 
-function saveStored(key, value) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-    return true
-  } catch (error) {
-    console.error(`Could not save ${key} to local storage.`, error)
-    return false
+function toUiCategory(category) {
+  return { ...category, id: String(category.id) }
+}
+
+function toUiSale(sale) {
+  return {
+    ...sale,
+    id: String(sale.id),
+    productId: sale.product_id == null ? "" : String(sale.product_id),
+    orderId: String(sale.order_id),
+    quantity: Number(sale.quantity),
+    unitPrice: Number(sale.unit_price),
+    total: Number(sale.line_total),
+    date: new Date(sale.created_at).toISOString().slice(0, 10),
   }
 }
 
-function makeSampleSales() {
-  const today = new Date()
-  return Array.from({ length: 30 }, (_, dayIndex) => {
-    const date = new Date(today)
-    date.setDate(today.getDate() - dayIndex)
-    const variation = dayIndex % 6
-    return salePattern.map(([productId, baseQuantity], itemIndex) => ({
-      id: `${dayIndex}-${productId}`,
-      productId,
-      quantity: Math.max(1, Math.round(baseQuantity * (0.62 + variation * 0.1) - (itemIndex % 3))),
-      date: date.toISOString().slice(0, 10),
-    }))
-  }).flat()
+function toUiPurchase(purchase) {
+  return {
+    ...purchase,
+    id: String(purchase.id),
+    productId: purchase.product_id == null ? "" : String(purchase.product_id),
+    quantity: Number(purchase.quantity),
+    unitCost: Number(purchase.unit_cost),
+    date: String(purchase.purchase_date).slice(0, 10),
+  }
 }
 
-const sampleSales = makeSampleSales()
-const initialPurchases = [
-  { id: "purchase-1", productId: "espresso", quantity: 24, unitCost: 0.78, supplier: "Roastery Co.", date: sampleSales[0].date },
-  { id: "purchase-2", productId: "croissant", quantity: 18, unitCost: 1.05, supplier: "Daily Bake", date: sampleSales[22].date },
-  { id: "purchase-3", productId: "matcha", quantity: 12, unitCost: 1.5, supplier: "Green Leaf", date: sampleSales[44].date },
-  { id: "purchase-4", productId: "cold-brew", quantity: 16, unitCost: 1.08, supplier: "Roastery Co.", date: sampleSales[66].date },
-]
-
-const initialExpenses = [
-  { id: "expense-1", title: "قبض برق و آب", category: "قبوض", amount: 38, date: sampleSales[0].date },
-  { id: "expense-2", title: "بسته‌بندی بیرون‌بر", category: "ملزومات", amount: 24.5, date: sampleSales[17].date },
-  { id: "expense-3", title: "تعمیر دستگاه اسپرسو", category: "تعمیرات", amount: 65, date: sampleSales[35].date },
-]
+function toUiExpense(expense) {
+  return {
+    ...expense,
+    id: String(expense.id),
+    amount: Number(expense.amount),
+    date: String(expense.expense_date).slice(0, 10),
+  }
+}
 
 const ranges = [
   { label: "۷ روز اخیر", days: 7 },
@@ -116,16 +83,23 @@ const navigation = [
   { id: "sales", label: "فروش‌ها", icon: FiArrowUpRight },
   { id: "purchases", label: "خریدها", icon: FiArrowDownLeft },
   { id: "expenses", label: "هزینه‌ها", icon: FiCreditCard },
+  { id: "tables", label: "مدیریت میزها", icon: FiGrid },
+  { id: "orders", label: "سفارش‌های حساب‌نشده", icon: FiShoppingBag },
 ]
 
 const money = (amount) => `$${Number(amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const dateLabel = (value) => new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`))
 
 function Dashboard() {
-  const [products, setProducts] = useState(() => readStored(STORAGE_KEYS.products, seedProducts))
-  const [categories, setCategories] = useState(() => readStored(STORAGE_KEYS.categories, seedCategories))
-  const [purchases, setPurchases] = useState(() => readStored(STORAGE_KEYS.purchases, initialPurchases))
-  const [expenses, setExpenses] = useState(() => readStored(STORAGE_KEYS.expenses, initialExpenses))
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [purchases, setPurchases] = useState([])
+  const [expenses, setExpenses] = useState([])
+  const [sales, setSales] = useState([])
+  const [tables, setTables] = useState([])
+  const [openOrders, setOpenOrders] = useState([])
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardReload, setDashboardReload] = useState(0)
   const [range, setRange] = useState(7)
   const [activeView, setActiveView] = useState("overview")
   const [modal, setModal] = useState(null)
@@ -133,15 +107,44 @@ function Dashboard() {
   const [search, setSearch] = useState("")
   const [productForm, setProductForm] = useState(null)
   const [categoryForm, setCategoryForm] = useState(null)
+  const [tableForm, setTableForm] = useState(null)
   const [purchaseForm, setPurchaseForm] = useState({ productId: "", quantity: 1, unitCost: "", supplier: "" })
   const [expenseForm, setExpenseForm] = useState({ title: "", category: "قبوض", amount: "", date: new Date().toISOString().slice(0, 10) })
+
+  useEffect(() => {
+    let active = true
+
+    async function loadDashboard() {
+      setDashboardLoading(true)
+      setNotice("")
+      try {
+        const payload = await request("dashboard", { method: "GET" })
+        const data = payload.data
+        if (!active) return
+        setCategories((data.categories || []).map(toUiCategory))
+        setProducts((data.products || []).map(toUiProduct))
+        setSales((data.sales || []).map(toUiSale))
+        setPurchases((data.purchases || []).map(toUiPurchase))
+        setExpenses((data.expenses || []).map(toUiExpense))
+        setTables((data.tables || []).map((table) => ({ ...table, id: String(table.id) })))
+        setOpenOrders(data.openOrders || [])
+      } catch (error) {
+        if (active) setNotice(error.message || "داده‌های داشبورد از پایگاه‌داده دریافت نشد.")
+      } finally {
+        if (active) setDashboardLoading(false)
+      }
+    }
+
+    loadDashboard()
+    return () => { active = false }
+  }, [dashboardReload])
 
   const rangeStart = useMemo(() => {
     const date = new Date()
     date.setDate(date.getDate() - range + 1)
     return date.toISOString().slice(0, 10)
   }, [range])
-  const filteredSales = useMemo(() => sampleSales.filter((sale) => sale.date >= rangeStart), [rangeStart])
+  const filteredSales = useMemo(() => sales.filter((sale) => sale.date >= rangeStart), [rangeStart, sales])
   const filteredPurchases = useMemo(() => purchases.filter((purchase) => purchase.date >= rangeStart), [purchases, rangeStart])
   const filteredExpenses = useMemo(() => expenses.filter((expense) => expense.date >= rangeStart), [expenses, rangeStart])
   const salesByProduct = useMemo(() => filteredSales.reduce((totals, sale) => {
@@ -190,15 +193,6 @@ function Dashboard() {
   }, [filteredSales, products, range])
   const chartPath = chartPoints.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ")
 
-  function persist(key, value, setter, message) {
-    setter(value)
-    if (!saveStored(key, value)) {
-      setNotice("ذخیره در این مرورگر انجام نشد. فضای ذخیره‌سازی را بررسی کنید.")
-      return
-    }
-    setNotice(message)
-  }
-
   function openProductForm(product = null) {
     setProductForm(product
       ? { ...product }
@@ -206,18 +200,42 @@ function Dashboard() {
     setModal({ type: "product" })
   }
 
-  function saveProduct(event) {
+  async function saveProduct(event) {
     event.preventDefault()
-    const next = productForm.id
-      ? products.map((product) => product.id === productForm.id ? { ...productForm, price: Number(productForm.price), cost: Number(productForm.cost), stock: Number(productForm.stock), minStock: Number(productForm.minStock) } : product)
-      : [...products, { ...productForm, id: `product-${Date.now()}`, price: Number(productForm.price), cost: Number(productForm.cost), stock: Number(productForm.stock), minStock: Number(productForm.minStock) }]
-    persist(STORAGE_KEYS.products, next, setProducts, productForm.id ? "تغییرات محصول ذخیره شد." : "محصول جدید اضافه شد.")
-    setModal(null)
+    const body = {
+      category_id: Number(productForm.categoryId),
+      name: productForm.name,
+      description: productForm.description,
+      sku: productForm.sku || null,
+      price: Number(productForm.price),
+      cost: Number(productForm.cost),
+      stock: Number(productForm.stock),
+      min_stock: Number(productForm.minStock),
+      is_available: true,
+    }
+
+    try {
+      await request(
+        productForm.id ? `dashboard/products/${productForm.id}` : "dashboard/products",
+        { method: productForm.id ? "PUT" : "POST", body }
+      )
+      setNotice(productForm.id ? "تغییرات محصول ذخیره شد." : "محصول جدید اضافه شد.")
+      setModal(null)
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "ذخیره محصول انجام نشد.")
+    }
   }
 
-  function removeProduct(product) {
+  async function removeProduct(product) {
     if (!window.confirm(`محصول «${product.name}» حذف شود؟`)) return
-    persist(STORAGE_KEYS.products, products.filter((item) => item.id !== product.id), setProducts, "محصول حذف شد.")
+    try {
+      await request(`dashboard/products/${product.id}`, { method: "DELETE" })
+      setNotice("محصول حذف شد.")
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "حذف محصول انجام نشد.")
+    }
   }
 
   function openCategoryForm(category = null) {
@@ -225,22 +243,40 @@ function Dashboard() {
     setModal({ type: "category" })
   }
 
-  function saveCategory(event) {
+  async function saveCategory(event) {
     event.preventDefault()
-    const next = categoryForm.id
-      ? categories.map((category) => category.id === categoryForm.id ? categoryForm : category)
-      : [...categories, { ...categoryForm, id: `category-${Date.now()}` }]
-    persist(STORAGE_KEYS.categories, next, setCategories, categoryForm.id ? "دسته‌بندی ویرایش شد." : "دسته‌بندی اضافه شد.")
-    setModal(null)
+    const body = {
+      name: categoryForm.name,
+      description: categoryForm.description,
+      is_active: true,
+    }
+
+    try {
+      await request(
+        categoryForm.id ? `dashboard/categories/${categoryForm.id}` : "dashboard/categories",
+        { method: categoryForm.id ? "PUT" : "POST", body }
+      )
+      setNotice(categoryForm.id ? "دسته‌بندی ویرایش شد." : "دسته‌بندی اضافه شد.")
+      setModal(null)
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "ذخیره دسته‌بندی انجام نشد.")
+    }
   }
 
-  function removeCategory(category) {
+  async function removeCategory(category) {
     if (products.some((product) => product.categoryId === category.id)) {
       setNotice("برای حذف این دسته‌بندی، ابتدا محصولات وابسته را به دستهٔ دیگری منتقل کنید.")
       return
     }
     if (!window.confirm(`دسته‌بندی «${category.name}» حذف شود؟`)) return
-    persist(STORAGE_KEYS.categories, categories.filter((item) => item.id !== category.id), setCategories, "دسته‌بندی حذف شد.")
+    try {
+      await request(`dashboard/categories/${category.id}`, { method: "DELETE" })
+      setNotice("دسته‌بندی حذف شد.")
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "حذف دسته‌بندی انجام نشد.")
+    }
   }
 
   function openPurchaseForm() {
@@ -249,28 +285,25 @@ function Dashboard() {
     setModal({ type: "purchase" })
   }
 
-  function savePurchase(event) {
+  async function savePurchase(event) {
     event.preventDefault()
-    const purchase = {
-      ...purchaseForm,
-      id: `purchase-${Date.now()}`,
-      quantity: Number(purchaseForm.quantity),
-      unitCost: Number(purchaseForm.unitCost),
-      supplier: purchaseForm.supplier.trim() || "بدون نام",
-      date: new Date().toISOString().slice(0, 10),
+    try {
+      await request("dashboard/purchases", {
+        method: "POST",
+        body: {
+          product_id: Number(purchaseForm.productId),
+          quantity: Number(purchaseForm.quantity),
+          unit_cost: Number(purchaseForm.unitCost),
+          supplier: purchaseForm.supplier,
+          purchase_date: new Date().toISOString().slice(0, 10),
+        },
+      })
+      setNotice("خرید ثبت شد و موجودی محصول به‌روزرسانی شد.")
+      setModal(null)
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "ثبت خرید انجام نشد.")
     }
-    const nextPurchases = [purchase, ...purchases]
-    const nextProducts = products.map((product) => product.id === purchase.productId
-      ? { ...product, stock: Number(product.stock) + purchase.quantity, cost: purchase.unitCost }
-      : product)
-    const savedPurchases = saveStored(STORAGE_KEYS.purchases, nextPurchases)
-    const savedProducts = saveStored(STORAGE_KEYS.products, nextProducts)
-    setPurchases(nextPurchases)
-    setProducts(nextProducts)
-    setModal(null)
-    setNotice(savedPurchases && savedProducts
-      ? "خرید ثبت شد و موجودی محصول به‌روزرسانی شد."
-      : "خرید در صفحه ثبت شد، اما ذخیره‌سازی مرورگر کامل نشد.")
   }
 
   function openExpenseForm() {
@@ -278,11 +311,64 @@ function Dashboard() {
     setModal({ type: "expense" })
   }
 
-  function saveExpense(event) {
+  async function saveExpense(event) {
     event.preventDefault()
-    const expense = { ...expenseForm, id: `expense-${Date.now()}`, amount: Number(expenseForm.amount) }
-    persist(STORAGE_KEYS.expenses, [expense, ...expenses], setExpenses, "هزینه ثبت شد و در سود خالص لحاظ شد.")
-    setModal(null)
+    try {
+      await request("dashboard/expenses", {
+        method: "POST",
+        body: {
+          title: expenseForm.title,
+          category: expenseForm.category,
+          amount: Number(expenseForm.amount),
+          expense_date: expenseForm.date,
+        },
+      })
+      setNotice("هزینه ثبت شد و در سود خالص لحاظ شد.")
+      setModal(null)
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "ثبت هزینه انجام نشد.")
+    }
+  }
+
+  function openTableForm(table = null) {
+    setTableForm(table
+      ? { ...table }
+      : { id: "", name: "", capacity: 2, status: "available" })
+    setModal({ type: "table" })
+  }
+
+  async function saveTable(event) {
+    event.preventDefault()
+    try {
+      await request(
+        tableForm.id ? `dashboard/tables/${tableForm.id}` : "dashboard/tables",
+        {
+          method: tableForm.id ? "PUT" : "POST",
+          body: {
+            name: tableForm.name,
+            capacity: Number(tableForm.capacity),
+            status: tableForm.status,
+          },
+        }
+      )
+      setNotice(tableForm.id ? "اطلاعات میز به‌روزرسانی شد." : "میز جدید اضافه شد.")
+      setModal(null)
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "ذخیره میز انجام نشد.")
+    }
+  }
+
+  async function removeTable(table) {
+    if (!window.confirm(`میز «${table.name}» حذف شود؟`)) return
+    try {
+      await request(`dashboard/tables/${table.id}`, { method: "DELETE" })
+      setNotice("میز حذف شد.")
+      setDashboardReload((current) => current + 1)
+    } catch (error) {
+      setNotice(error.message || "حذف میز انجام نشد.")
+    }
   }
 
   function changeView(view) {
@@ -319,7 +405,7 @@ function Dashboard() {
         <header className="accounting-topbar">
           <div className="accounting-topbar__crumb"><span>clover&co.</span><b>/</b>{selectedNavigation?.label}</div>
           <div className="accounting-topbar__actions">
-            <span className="accounting-demo-badge">حالت نمایشی · اطلاعات نمونه</span>
+            <span className="accounting-demo-badge">داده‌های پایگاه‌داده</span>
             <Link className="accounting-back-link" to="/"><FiCoffee /> بازگشت به صندوق</Link>
             <span className="accounting-avatar">A</span>
           </div>
@@ -341,13 +427,14 @@ function Dashboard() {
               </label>
               {activeView === "products" && <button className="accounting-button accounting-button--primary" onClick={() => openProductForm()}><FiPlus /> افزودن محصول</button>}
               {activeView === "categories" && <button className="accounting-button accounting-button--primary" onClick={() => openCategoryForm()}><FiPlus /> افزودن دسته</button>}
+              {activeView === "tables" && <button className="accounting-button accounting-button--primary" onClick={() => openTableForm()}><FiPlus /> افزودن میز</button>}
               {activeView === "purchases" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> ثبت خرید</button>}
               {activeView === "overview" && <button className="accounting-button accounting-button--primary" onClick={openPurchaseForm}><FiPlus /> ثبت خرید جدید</button>}
               {(activeView === "expenses" || activeView === "overview") && <button className="accounting-button accounting-button--light" onClick={openExpenseForm}><FiPlus /> ثبت هزینه</button>}
             </div>
           </div>
 
-          <div className="accounting-demo-note"><FiAlertCircle /> این صفحه با داده‌های نمونه و ذخیره‌سازی همین مرورگر کار می‌کند؛ هنوز به سفارش‌ها و پایگاه‌دادهٔ اصلی متصل نیست.</div>
+          {dashboardLoading && <div className="accounting-demo-note"><FiAlertCircle /> در حال دریافت داده‌های واقعی از پایگاه‌داده...</div>}
           {notice && <div className="accounting-notice" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="بستن پیام"><FiX /></button></div>}
 
           {activeView === "overview" && (
@@ -487,6 +574,68 @@ function Dashboard() {
               {!filteredPurchases.length && <p className="accounting-empty">در این بازه خریدی ثبت نشده است.</p>}
             </section>
           )}
+          {activeView === "tables" && (
+            <section className="accounting-category-grid">
+              {tables.map((table) => (
+                <article className="accounting-card accounting-category-card" key={table.id}>
+                  <span className="accounting-category-card__icon"><FiGrid /></span>
+                  <div>
+                    <h2>{table.name}</h2>
+                    <p>ظرفیت: {table.capacity} نفر</p>
+                    <small className={`accounting-table-status is-${table.status}`}>{
+                      table.status === 'available' ? 'آزاد' :
+                      table.status === 'occupied' ? 'اشغال‌شده' :
+                      table.status === 'reserved' ? 'رزرو شده' : 'غیرفعال'
+                    }</small>
+                  </div>
+                  <span className="accounting-row-actions">
+                    <button aria-label={`ویرایش ${table.name}`} onClick={() => openTableForm(table)}><FiEdit2 /></button>
+                    <button aria-label={`حذف ${table.name}`} onClick={() => removeTable(table)}><FiTrash2 /></button>
+                  </span>
+                </article>
+              ))}
+              {!tables.length && <article className="accounting-card accounting-empty">هنوز میزی ثبت نشده است.</article>}
+            </section>
+          )}
+
+          {activeView === "orders" && (
+            <section className="accounting-card accounting-table-card">
+              <div className="accounting-card__header">
+                <div><h2>سفارش‌های حساب‌نشده امروز</h2><p>نمایش بر اساس میز و شناسهٔ سفارش</p></div>
+                <strong className="accounting-chart-total">{openOrders.length} سفارش</strong>
+              </div>
+              <div className="accounting-open-orders">
+                {openOrders.map((order) => (
+                  <article className="accounting-open-order" key={order.id}>
+                    <header>
+                      <div>
+                        <small>شماره میز</small>
+                        <strong>{order.table_name || 'بدون میز'}</strong>
+                      </div>
+                      <div>
+                        <small>شناسهٔ سفارش</small>
+                        <strong>#{order.id}</strong>
+                      </div>
+                    </header>
+                    <div className="accounting-open-order__items">
+                      {(order.items || []).map((item) => (
+                        <div key={item.id || `${order.id}-${item.product_id}`}>
+                          <span>{item.product_name}</span>
+                          <b>{item.quantity} × {money(item.unit_price)}</b>
+                        </div>
+                      ))}
+                    </div>
+                    <footer>
+                      <span>جمع امروز</span>
+                      <strong>{money(order.total)}</strong>
+                    </footer>
+                  </article>
+                ))}
+                {!openOrders.length && <p className="accounting-empty">سفارش حساب‌نشده‌ای برای امروز وجود ندارد.</p>}
+              </div>
+            </section>
+          )}
+
           {activeView === "expenses" && (
             <section className="accounting-card accounting-table-card">
               <div className="accounting-card__header"><div><h2>هزینه‌های عملیاتی</h2><p>ثبت هزینه‌های جاری و اثر آن‌ها بر سود خالص</p></div><strong className="accounting-chart-total">{money(totalExpenses)}</strong></div>
@@ -497,7 +646,7 @@ function Dashboard() {
               {!filteredExpenses.length && <p className="accounting-empty">در این بازه هزینه‌ای ثبت نشده است.</p>}
             </section>
           )}
-          <footer className="accounting-footer"><span>گزارش‌ها براساس {ranges.find((item) => item.days === range)?.label} نمایش داده می‌شوند.</span><span>نسخه نمایشی · clover&co.</span></footer>
+          <footer className="accounting-footer"><span>گزارش‌ها براساس {ranges.find((item) => item.days === range)?.label} نمایش داده می‌شوند.</span><span>داده‌های پایگاه‌داده · clover&co.</span></footer>
         </div>
       </main>
 
@@ -517,6 +666,17 @@ function Dashboard() {
           <label>توضیحات<textarea rows="2" value={productForm.description} onChange={(event) => setProductForm({ ...productForm, description: event.target.value })} /></label>
           {!categories.length && <p className="accounting-form__error">برای ثبت محصول ابتدا یک دسته‌بندی بسازید.</p>}
           <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button disabled={!categories.length} className="accounting-button accounting-button--primary" type="submit">ذخیره محصول</button></div>
+        </form>
+      </Modal>}
+
+      {modal?.type === "table" && <Modal title={tableForm.id ? "ویرایش میز" : "افزودن میز"} onClose={() => setModal(null)}>
+        <form className="accounting-form" onSubmit={saveTable}>
+          <label>نام یا شماره میز<input required value={tableForm.name} onChange={(event) => setTableForm({ ...tableForm, name: event.target.value })} /></label>
+          <div className="accounting-form__row">
+            <label>ظرفیت<input required type="number" min="1" step="1" value={tableForm.capacity} onChange={(event) => setTableForm({ ...tableForm, capacity: event.target.value })} /></label>
+            <label>وضعیت<select value={tableForm.status} onChange={(event) => setTableForm({ ...tableForm, status: event.target.value })}><option value="available">آزاد</option><option value="occupied">اشغال‌شده</option><option value="reserved">رزرو شده</option><option value="inactive">غیرفعال</option></select></label>
+          </div>
+          <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={() => setModal(null)}>انصراف</button><button className="accounting-button accounting-button--primary" type="submit">ذخیره میز</button></div>
         </form>
       </Modal>}
 

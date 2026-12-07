@@ -891,6 +891,105 @@
   font-size: 8px;
 }
 
+.accounting-table-status {
+  display: inline-block;
+  margin-top: 2px;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #eef5ed;
+  color: #55785a;
+}
+
+.accounting-table-status.is-occupied {
+  background: #fff0e5;
+  color: #a45f38;
+}
+
+.accounting-table-status.is-reserved {
+  background: #edf1f8;
+  color: #5f7191;
+}
+
+.accounting-table-status.is-inactive {
+  background: #f1efec;
+  color: #858079;
+}
+
+.accounting-open-orders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+
+.accounting-open-order {
+  border: 1px solid #eee8e1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #fffdfa;
+}
+
+.accounting-open-order header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid #eee8e1;
+  background: #faf7f3;
+}
+
+.accounting-open-order header div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.accounting-open-order header div:last-child {
+  text-align: left;
+}
+
+.accounting-open-order header small {
+  color: #9b9187;
+  font-size: 8px;
+}
+
+.accounting-open-order header strong {
+  color: #44382f;
+  font-size: 18px;
+}
+
+.accounting-open-order__items {
+  min-height: 60px;
+  padding: 8px 14px;
+}
+
+.accounting-open-order__items > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid #f3eee8;
+  font-size: 9px;
+}
+
+.accounting-open-order__items b {
+  white-space: nowrap;
+  color: #7d6f64;
+}
+
+.accounting-open-order footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fdfaf6;
+}
+
+.accounting-open-order footer strong {
+  color: #a45f38;
+  font-size: 14px;
+}
+
 .accounting-empty {
   margin: 17px;
   color: #9b9086;

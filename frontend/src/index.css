@@ -567,6 +567,99 @@ input:focus-visible {
   font-size: 12px;
 }
 
+.shift-card--actions {
+ position: relative;
+ min-width: 260px;
+ align-items: stretch;
+ gap: 6px;
+}
+
+.shift-card__action {
+ display: flex;
+ align-items: center;
+ gap: 7px;
+ min-height: 38px;
+ border: 0;
+ border-radius: 9px;
+ padding: 7px 9px;
+ background: #f7f3ef;
+ color: #3a3028;
+ cursor: pointer;
+ font: inherit;
+ font-size: 10px;
+}
+
+.shift-card__action svg {
+ color: #ad6d43;
+}
+
+.shift-card__action b {
+ margin-right: auto;
+ display: grid;
+ min-width: 20px;
+ height: 20px;
+ place-items: center;
+ border-radius: 50%;
+ background: #ad6d43;
+ color: #fff;
+ font-size: 9px;
+}
+
+.open-orders-popover {
+ position: absolute;
+ z-index: 30;
+ top: calc(100% + 8px);
+ left: 0;
+ width: 260px;
+ max-height: 280px;
+ overflow-y: auto;
+ border: 1px solid #ece5dd;
+ border-radius: 12px;
+ background: #fff;
+ box-shadow: 0 14px 35px rgba(62, 48, 38, .16);
+ padding: 10px;
+}
+
+.open-orders-popover > strong {
+ display: block;
+ padding: 4px 6px 8px;
+ font-size: 11px;
+}
+
+.open-orders-popover > p {
+ margin: 4px 6px 8px;
+ color: #93897f;
+ font-size: 10px;
+}
+
+.open-orders-popover > button {
+ display: grid;
+ grid-template-columns: 1fr auto;
+ width: 100%;
+ border: 0;
+ border-radius: 9px;
+ padding: 9px;
+ background: transparent;
+ color: #40362f;
+ cursor: pointer;
+ text-align: right;
+}
+
+.open-orders-popover > button:hover {
+ background: #f8f4ef;
+}
+
+.open-orders-popover > button b {
+ color: #ad6d43;
+ font-size: 10px;
+}
+
+.open-orders-popover > button small {
+ grid-column: 1 / -1;
+ margin-top: 4px;
+ color: #958c83;
+}
+
 .shift-card__count {
   display: grid;
   width: 24px;
@@ -1047,6 +1140,29 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.order-table-select {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+}
+
+.order-table-select span {
+ display: flex;
+ align-items: center;
+ gap: 5px;
+}
+
+.order-table-select select {
+ max-width: 88px;
+ border: 1px solid #eee7df;
+ border-radius: 7px;
+ background: #fff;
+ color: #5e534b;
+ font: inherit;
+ font-size: 9px;
+ padding: 4px 5px;
 }
 
 .order-panel__live-dot {

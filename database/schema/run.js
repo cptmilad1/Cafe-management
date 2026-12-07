@@ -1,6 +1,6 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const pool = require("../base/pool");
+const pool = require("../../backend/utils/pool");
 
 async function applySchema() {
   const files = (await fs.readdir(__dirname))
