@@ -4,6 +4,8 @@ const cors = require('cors')
 const helmet = require('helmet')
 const AuthRouter = require('../auth/router/route')
 const factoryRouter = require('../factory/factory')
+const dashboardRouter = require('../dashboard/router')
+const posRouter = require('../pos/router')
 const ErrorHandler = require('../middlewares/errorHandler')
 const Report = require('../utils/reportSenter')
 
@@ -32,6 +34,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', AuthRouter)
 app.use('/auth', AuthRouter)
+app.use('/api/dashboard', dashboardRouter)
+app.use('/api/pos', posRouter)
 app.use('/api', factoryRouter)
 app.use('/', factoryRouter)
 
