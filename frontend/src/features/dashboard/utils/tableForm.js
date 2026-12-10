@@ -1,11 +1,13 @@
-function openTableForm(table = null) {
+import request from "../../shared/api/createRequest"
+
+function openTableForm(table = null, setTableForm, setModal) {
     setTableForm(table
       ? { ...table }
       : { id: "", name: "", capacity: 2, status: "available" })
     setModal({ type: "table" })
   }
 
-async function removeTable(table) {
+async function removeTable(table, setNotice, setDashboardReload) {
     if (!window.confirm(t("میز «{{name}}» حذف شود؟", { name: t(table.name) }))) return
     try {
       await request(`dashboard/tables/${table.id}`, { method: "DELETE" })
@@ -15,3 +17,4 @@ async function removeTable(table) {
       setNotice(t(error.message || "حذف میز انجام نشد."))
     }
 }
+export {openTableForm, removeTable}
