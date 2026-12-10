@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import toUiProduct from "./utils/functions/toUIProduct"
@@ -7,31 +7,10 @@ import toUiSale from "./utils/functions/toUISale"
 import toUiPurchase from "./utils/functions/toUIPurchase"
 import toUiExpense from "./utils/functions/toUIExpense"
 import navigation from './utils/navigation'
-
-
-
-
-
-
-
-
-
-import {FiArrowLeft, FiCoffee, FiX} from "react-icons/fi"
+import {FiArrowLeft, FiCoffee} from "react-icons/fi"
 import request from "../shared/api/createRequest"
 import "./dashboard.css"
 import Main from "./components/Main"
-
-
-
-
-
-
-
-
-
-
-
-
 
 function Dashboard() {
   const { t, i18n } = useTranslation()
@@ -234,7 +213,7 @@ function Dashboard() {
           <Link to="/" aria-label={t("بازگشت به صندوق")}><FiArrowLeft /></Link>
         </div>
       </aside>
-
+changeView
       <Main 
           products={products}
           purchases={purchases}
@@ -244,12 +223,19 @@ function Dashboard() {
           openOrders={openOrders}
           dashboardLoading={dashboardLoading}
           notice={notice}
+          setNotice={setNotice}
           search={search}
+          setSearch={setSearch}
           activeView={activeView}
           setCategoryForm={setCategoryForm}
           setModal={setModal}
+          categories={categories}
+          money={money}
+          changeView={changeView}
+          setProductForm={setProductForm}
+          setDashboardReload={setDashboardReload}
           />
-
+money
       {modal?.type === "product" && <FormModal title={t(productForm.id ? "ویرایش و جزئیات محصول" : "افزودن محصول")} onClose={() => setModal(null)} onSubmit={saveProduct} submitLabel={t("ذخیره محصول")} submitDisabled={!categories.length}>
           <label>{t("نام محصول")}<input required value={productForm.name} onChange={(event) => setProductForm({ ...productForm, name: event.target.value })} /></label>
           <div className="accounting-form__row">
@@ -302,36 +288,6 @@ function Dashboard() {
       </FormModal>}
     </div>
   )
-}
-
-function categoryName(categories, categoryId) {
-  return categories.find((category) => category.id === categoryId)?.name || "بدون دسته"
-}
-
-function MetricCard({ title, value, detail, icon: Icon, tone }) {
-  return <article className="accounting-metric-card"><span className={`accounting-metric-card__icon accounting-metric-card__icon--${tone}`}><Icon /></span><div><span>{title}</span><strong>{value}</strong><small>{detail}</small></div></article>
-}
-
-function FormModal({ title, onClose, onSubmit, submitLabel, submitDisabled = false, children }) {
-  const { t } = useTranslation()
-
-  return <Modal title={title} onClose={onClose}>
-    <form className="accounting-form" onSubmit={onSubmit}>
-      {children}
-      <div className="accounting-form__actions"><button type="button" className="accounting-button accounting-button--light" onClick={onClose}>{t("انصراف")}</button><button disabled={submitDisabled} className="accounting-button accounting-button--primary" type="submit">{submitLabel}</button></div>
-    </form>
-  </Modal>
-}
-
-function Modal({ title, onClose, children }) {
-  const { t } = useTranslation()
-
-  return <div className="accounting-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="accounting-modal" role="dialog" aria-modal="true" aria-labelledby="accounting-modal-title">
-      <header><h2 id="accounting-modal-title">{title}</h2><button type="button" onClick={onClose} aria-label={t("بستن")}><FiX /></button></header>
-      {children}
-    </section>
-  </div>
 }
 
 export default Dashboard
