@@ -1,19 +1,14 @@
-import { useState } from "react"
-import ranges from "../utils/ranges"
 import MainHeader from "./MainHeader"
-import AccountingHeading from "./AccountingHeading"
-import { FiAlertCircle, FiBarChart2 } from "react-icons/fi"
-import { openCategoryForm, removeCategory } from '../utils/categoryForm'
-import categoryName from "../utils/functions/categoryName"
-import { openProductForm, removeProduct } from "../utils/productForm"
 import AccountContent from "./AccountContent"
+import navigation from "../utils/navigation"
 
 function Main({ products,
     purchases, expenses, sales, activeView,
     tables, openOrders, dashboardLoading, notice,
     search, setSearch, setCategoryForm, setModal,
     categories, money, setNotice, changeView,
-    setProductForm
+    setProductForm, setTableForm, setDashboardReload,
+    lowStock, purchaseForm, setPurchaseForm, setExpenseForm
 }) {
 
     const selectedNavigation = navigation.find((item) => item.id === activeView)
@@ -44,6 +39,11 @@ function Main({ products,
                     changeView={changeView}
                     setProductForm={setProductForm}
                     setDashboardReload={setDashboardReload}
+                    setTableForm={setTableForm}
+                    lowStock={lowStock}
+                    purchaseForm={purchaseForm}
+                    setPurchaseForm={setPurchaseForm}
+                    setExpenseForm={setExpenseForm}
                     />
         </main>
     )

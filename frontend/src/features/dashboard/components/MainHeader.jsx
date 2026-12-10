@@ -1,6 +1,6 @@
 import navigation from '../utils/navigation'
 import { useTranslation } from 'react-i18next'
-import LanguageSwitcher from "../locales/LanguageSwitcher"
+import LanguageSwitcher from "../../locales/LanguageSwitcher"
 import { FiCoffee } from 'react-icons/fi'
 import { Link } from 'react-router'
 

@@ -1,3 +1,5 @@
+import { FiArrowDownLeft, FiArrowUpRight, FiBox, FiCreditCard, FiGrid, FiShoppingBag, FiTag } from "react-icons/fi"
+
 const navigation = [
   { id: "overview", label: "نمای کلی", icon: FiGrid },
   { id: "products", label: "محصولات و موجودی", icon: FiBox },

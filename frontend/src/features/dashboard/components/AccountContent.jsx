@@ -1,10 +1,13 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import AccountingHeading from "./AccountingHeading"
-import { FiAlertCircle, FiArrowDownLeft, FiArrowLeft, FiBarChart2, FiBox, FiEdit2, FiTag, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi"
+import { FiAlertCircle, FiArrowDownLeft, FiArrowLeft, FiBarChart2, FiBox, FiEdit2, FiGrid, FiTag, FiTrash2, FiTrendingUp, FiX } from "react-icons/fi"
 import { useTranslation } from "react-i18next"
 import MetricCard from "./CardModal"
-import { openProductForm } from "../utils/productForm"
-
+import { openProductForm, removeProduct } from "../utils/productForm"
+import { openCategoryForm, removeCategory } from "../utils/categoryForm"
+import ranges from "../utils/ranges"
+import { openTableForm, removeTable } from "../utils/tableForm"
+import categoryName from '../utils/functions/categoryName'
 
 function AccountContent({
             sales, products,
@@ -16,8 +19,11 @@ function AccountContent({
             categories, money,
             selectedNavigation, setNotice,
             changeView, setProductForm,
-            setDashboardReload
-}) {
+            setDashboardReload, setTableForm,
+            lowStock, purchaseForm, setPurchaseForm,
+            setExpenseForm
+        }) {
+    const {t, i18n} = useTranslation()
     const [range, setRange] = useState(7)
     const rangeStart = useMemo(() => {
         const date = new Date()
@@ -70,12 +76,10 @@ function AccountContent({
 
     const grossProfit = totalSales - costOfGoods
     const totalExpenses = filteredExpenses.reduce((sum, expense) => sum + expense.amount, 0)
-    const lowStock = products.filter((product) => product.stock <= product.minStock)
     const chartPath = chartPoints.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ")
-    const categoryNames = filteredPurchases.reduce((sum, purchase) => sum + purchase.quantity * purchase.unitCost, 0)
+    const totalPurchases = filteredPurchases.reduce((sum, purchase) => sum + purchase.quantity * purchase.unitCost, 0)
     const netProfit = grossProfit - totalExpenses
     const dateLabel = (value) => new Intl.DateTimeFormat(i18n.language === "fa" ? "fa-IR" : "en-US", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`))
-    const {t} = useTranslation()
     return (
         <div className="accounting-content">
             <AccountingHeading
@@ -83,6 +87,11 @@ function AccountContent({
                 selectedNavigation={selectedNavigation}
                 range={range}
                 setRange={setRange}
+                products={products}
+                purchaseForm={purchaseForm}
+                setPurchaseForm={setPurchaseForm}
+                setModal={setModal}
+                setExpenseForm={setExpenseForm}
             />
 
             {dashboardLoading && <div className="accounting-demo-note"><FiAlertCircle /> {t("در حال دریافت داده‌های واقعی از پایگاه‌داده...")}</div>}
@@ -240,8 +249,8 @@ function AccountContent({
                                 }</small>
                             </div>
                             <span className="accounting-row-actions">
-                                <button aria-label={t("ویرایش {{name}}", { name: t(table.name) })} onClick={() => openTableForm(table)}><FiEdit2 /></button>
-                                <button aria-label={t("حذف {{name}}", { name: t(table.name) })} onClick={() => removeTable(table)}><FiTrash2 /></button>
+                                <button aria-label={t("ویرایش {{name}}", { name: t(table.name) })} onClick={() => openTableForm(table, setTableForm, setModal)}><FiEdit2 /></button>
+                                <button aria-label={t("حذف {{name}}", { name: t(table.name) })} onClick={() => removeTable(table, setNotice, setDashboardReload)}><FiTrash2 /></button>
                             </span>
                         </article>
                     ))}
