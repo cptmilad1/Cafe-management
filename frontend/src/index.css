@@ -1700,12 +1700,36 @@ input:focus-visible {
     height: clamp(105px, 16vw, 155px);
   }
 }
+.popOverAccount{
+  position: absolute;
+  top: 80%;
+  right: 10%;
+  border: 1px solid gray;
+  background-color: #28211d;
+  padding: 10px 10px;
+  border-radius: 1rem;
+  color: white;
+  font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+  font-size: small;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.popOverAccount .childs{
+  padding: 2px 5px;
+  text-align: center;
+}
+.popOverAccount .childs:hover{
+  background-color: #36271f;
+  border-radius: 1rem;
+}
 
 @media (max-width: 660px) {
   .topbar {
     min-height: 65px;
     gap: 11px;
-    padding: 0 13px;
+    padding: 0 6px;
+    margin-right: 10px;
   }
 
   .brand {
@@ -1858,8 +1882,14 @@ input:focus-visible {
     bottom: 78px;
   }
 }
+.popOverAccount{
+  right: 10%
+}
 
 @media (max-width: 410px) {
+  .popOverAccount{
+    right: 0;
+  }
   .topbar {
     gap: 8px;
     padding: 0 9px;

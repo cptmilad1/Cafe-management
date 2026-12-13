@@ -4,10 +4,12 @@ import { useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 import Button from "../shared/components/masterComponents/Button"
 import LanguageSwitcher from "../locales/LanguageSwitcher"
+import Profile from "./components/profile"
 
 function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
   const { t } = useTranslation()
   const [activePopover, setActivePopover] = useState(null)
+  const [account, setAccount] = useState(null)
   const searchRef = useRef(null)
   const navigate = useNavigate()
 
@@ -26,9 +28,13 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
   function togglePopover(name) {
     setActivePopover((current) => current === name ? null : name)
   }
+  function toggleAccount(data){
+    setAccount((current)=> current == data ? null : data)
+    console.log('account')
+  }
 
   return (
-    <header className="topbar">
+    <header className="topbar ">
       <a className="brand" href="/" aria-label={t("Clover and Co. point of sale")}>
         <span className="brand__mark"><FiCoffee /></span>
         <span className="brand__name">clover<span>&</span>co.</span>
@@ -79,8 +85,9 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
           )}
         </div>
         <LanguageSwitcher />
-        <div className="staff-profile">
+        <div className="staff-profile" onClick={()=>{toggleAccount('account')}}>
           <span className="staff-profile__avatar">A</span>
+          {account && <Profile/>}
           <span className="staff-profile__details"><strong>Alex Morgan</strong><small>{t("Barista")}</small></span>
         </div>
       </div>
