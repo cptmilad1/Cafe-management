@@ -1,4 +1,6 @@
 const express = require('express')
+const Authenticator = require('../auth/middleware/authenticate')
+const DashboardPinChecker = require('../auth/middleware/dashboardPinChecker')
 const {
     getDashboardData,
     addPurchase,
@@ -12,6 +14,7 @@ const {
 } = require('../controls/dashboardOptions')
 
 const dashboardRouter = express.Router()
+dashboardRouter.use(Authenticator, DashboardPinChecker)
 dashboardRouter.get('/', getDashboardData)
 dashboardRouter.post('/purchases', addPurchase)
 dashboardRouter.post('/expenses', addExpense)

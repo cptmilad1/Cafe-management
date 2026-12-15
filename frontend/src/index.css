@@ -463,12 +463,29 @@ input:focus-visible {
 }
 
 .staff-profile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 9px;
   margin-left: 6px;
   padding-left: 14px;
   border-left: 1px solid var(--line);
+}
+
+.staff-profile__trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+}
+
+.staff-profile__trigger:disabled {
+  cursor: wait;
 }
 
 .staff-profile__avatar {
@@ -1702,26 +1719,262 @@ input:focus-visible {
 }
 .popOverAccount{
   position: absolute;
-  top: 80%;
-  right: 10%;
-  border: 1px solid gray;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 20;
+  min-width: 180px;
+  border: 1px solid rgba(255,255,255,.16);
   background-color: #28211d;
-  padding: 10px 10px;
+  padding: 9px;
   border-radius: 1rem;
   color: white;
-  font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+  font-family: inherit;
   font-size: small;
   display: flex;
   flex-direction: column;
   gap: 3px;
+  box-shadow: 0 14px 35px rgba(47, 35, 26, .2);
 }
 .popOverAccount .childs{
-  padding: 2px 5px;
-  text-align: center;
+  display: block;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
 }
 .popOverAccount .childs:hover{
   background-color: #36271f;
-  border-radius: 1rem;
+}
+
+.profile-menu__identity {
+  display: grid;
+  gap: 4px;
+  padding: 7px 10px 9px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+
+.profile-menu__identity small,
+.profile-menu__notice {
+  color: #c9b9ac;
+  font-size: 11px;
+}
+
+.profile-menu__error {
+  max-width: 220px;
+  padding: 6px 9px;
+  color: #ffc9b8;
+  font-size: 11px;
+}
+
+.auth-page {
+  display: grid;
+  min-height: min(820px, calc(100vh - 60px));
+  place-items: center;
+  padding: 30px 18px;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 24px;
+  color: var(--ink);
+  background: rgba(255, 253, 250, .96);
+  box-shadow: 0 25px 70px rgba(89, 58, 38, .13);
+}
+
+.account-card {
+  width: min(100%, 620px);
+}
+
+.auth-home-link {
+  display: inline-block;
+  margin-bottom: 0;
+  color: var(--orange-dark);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.auth-card__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.auth-card__topbar .language-switcher {
+  margin-inline-start: auto;
+}
+
+.auth-card .eyebrow {
+  margin: 0 0 8px;
+  color: var(--orange-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: clamp(25px, 5vw, 34px);
+}
+
+.auth-description {
+  margin: 10px 0 24px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #e8dfd7;
+  border-radius: 10px;
+  outline: none;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+
+.auth-form input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(218, 145, 90, .15);
+}
+
+.auth-form label small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.auth-form .ui-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 3px;
+}
+
+.auth-switch {
+  margin: 21px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--orange-dark);
+  font-weight: 700;
+}
+
+.auth-error,
+.auth-message {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.auth-error {
+  color: #943d2d;
+  background: #fff0eb;
+}
+
+.auth-message {
+  color: #396949;
+  background: #edf7ef;
+}
+
+.account-details {
+  display: grid;
+  gap: 12px;
+  margin: 23px 0;
+}
+
+.account-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee7e0;
+  font-size: 13px;
+}
+
+.account-details dt {
+  color: var(--muted);
+}
+
+.account-details dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.approval-section {
+  margin-top: 30px;
+}
+
+.approval-section h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.approval-section > p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.approval-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 0;
+  border-top: 1px solid #eee7e0;
+}
+
+.approval-item > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.approval-item span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  .auth-page {
+    min-height: calc(100vh - 70px);
+    padding: 18px 10px;
+  }
+
+  .staff-profile__details {
+    display: none;
+  }
 }
 
 @media (max-width: 660px) {
@@ -1881,9 +2134,6 @@ input:focus-visible {
     right: 12px;
     bottom: 78px;
   }
-}
-.popOverAccount{
-  right: 10%
 }
 
 @media (max-width: 410px) {

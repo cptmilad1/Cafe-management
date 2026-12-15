@@ -5,13 +5,17 @@ import { useTranslation } from "react-i18next"
 import Button from "../shared/components/masterComponents/Button"
 import LanguageSwitcher from "../locales/LanguageSwitcher"
 import Profile from "./components/profile"
+import request from "../shared/api/createRequest"
+import { useLogin } from "../shared/store/useLogin"
 
 function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
   const { t } = useTranslation()
   const [activePopover, setActivePopover] = useState(null)
-  const [account, setAccount] = useState(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const [accountError, setAccountError] = useState("")
   const searchRef = useRef(null)
   const navigate = useNavigate()
+  const { user, loading, clearSession } = useLogin()
 
   useEffect(() => {
     function focusSearch(event) {
@@ -28,9 +32,16 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
   function togglePopover(name) {
     setActivePopover((current) => current === name ? null : name)
   }
-  function toggleAccount(data){
-    setAccount((current)=> current == data ? null : data)
-    console.log('account')
+  async function logout() {
+    setAccountError("")
+    try {
+      await request("auth/signout", { method: "POST" })
+      clearSession()
+      setAccountOpen(false)
+      navigate("/")
+    } catch (error) {
+      setAccountError(t(error.message))
+    }
   }
 
   return (
@@ -85,10 +96,31 @@ function NavBar({ searchValue, onSearchChange, completedOrders, shiftSales }) {
           )}
         </div>
         <LanguageSwitcher />
-        <div className="staff-profile" onClick={()=>{toggleAccount('account')}}>
-          <span className="staff-profile__avatar">A</span>
-          {account && <Profile/>}
-          <span className="staff-profile__details"><strong>Alex Morgan</strong><small>{t("Barista")}</small></span>
+        <div className="staff-profile">
+          <button
+            aria-expanded={accountOpen}
+            aria-label={t("Account menu")}
+            className="staff-profile__trigger"
+            disabled={loading}
+            onClick={() => setAccountOpen((open) => !open)}
+            type="button"
+          >
+            <span className="staff-profile__avatar">
+              {user?.full_name?.trim()?.charAt(0)?.toLocaleUpperCase() || "?"}
+            </span>
+            <span className="staff-profile__details">
+              <strong>{user?.full_name || t("Guest")}</strong>
+              <small>{user ? t(user.role) : t("Not signed in")}</small>
+            </span>
+          </button>
+          {accountOpen && (
+            <Profile
+              error={accountError}
+              loading={loading}
+              onLogout={logout}
+              user={user}
+            />
+          )}
         </div>
       </div>
     </header>
