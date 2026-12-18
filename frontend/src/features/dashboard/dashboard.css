@@ -479,7 +479,7 @@
   font-weight: 720;
   white-space: nowrap;
 }
-
+accounting-overview-grid
 .accounting-chart {
   position: relative;
   height: 157px;
@@ -1179,7 +1179,7 @@
 
 @media (max-width: 660px) {
   .app-backdrop {
-    padding: 10px;
+    padding: 2px;
   }
 
   .accounting-app {
@@ -1311,7 +1311,7 @@
 
   .accounting-chart-card,
   .accounting-table-card {
-    padding: 0;
+    padding: 15px;
   }
 
   .accounting-table-card > .accounting-card__header {

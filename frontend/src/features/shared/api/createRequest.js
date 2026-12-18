@@ -56,7 +56,7 @@ async function request(path, options = {}) {
 
   const response = await api.request({
     url: normalizedPath,
-    method: options?.method || 'GET',
+    method: options?.method || 'POST',
     data: options?.body,
     headers: options?.headers,
     params: options?.params,

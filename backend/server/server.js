@@ -39,9 +39,7 @@ app.use('/api/pos', posRouter)
 app.use('/api', factoryRouter)
 app.use('/', factoryRouter)
 
-app.use((req, res) => Report(404, 'Route not found!', [], res))
 app.use(ErrorHandler)
-
 app.listen(port, () => {
     console.log(`Server listening on port ${port}`)
 })

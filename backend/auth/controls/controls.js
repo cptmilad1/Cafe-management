@@ -7,8 +7,6 @@ const getToken = require('../utils/getToken')
 const Report = require('../../utils/reportSenter')
 const AppError = require('../../utils/appError')
 
-const JWT_SECRET = process.env.JWT_SECRET
-
 async function createUser(body) {
     const { full_name, email, password, pin } = body
     const passwordHash = await bcrypt.hash(password, 10)
@@ -24,7 +22,7 @@ async function createUser(body) {
 }
 
 function sendAuth(res, status, msg, user, pinVerified = false) {
-    const token = signToken(user, JWT_SECRET, pinVerified)
+    const token = signToken(user, pinVerified)
     res.cookie('token', token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
