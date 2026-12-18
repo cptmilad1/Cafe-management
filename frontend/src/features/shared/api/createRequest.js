@@ -23,14 +23,31 @@ function notifySessionExpired() {
   }
 }
 
+function shouldSkipRefresh(url = '') {
+  const normalizedPath = url.replace(/^\/+/, '').replace(/^api\//, '').split('?')[0]
+  return [
+    'auth/signin',
+    'auth/signup',
+    'auth/refresh',
+    'auth/refresh-token',
+    'auth/signout',
+  ].includes(normalizedPath)
+}
+
+function isAccessTokenError(error) {
+  const message = error.response?.data?.msg
+  return message === 'Invalid or expired token!' || message === 'ReLogin required'
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config
     const isUnauthorized = error.response?.status === 401
-    const isAuthRequest = originalRequest?.url?.replace(/^\/+/, '').startsWith('auth/')
+    const skipRefresh = shouldSkipRefresh(originalRequest?.url)
+    const shouldRefresh = isAccessTokenError(error)
 
-    if (isUnauthorized && originalRequest && !originalRequest._retry && !isAuthRequest) {
+    if (isUnauthorized && shouldRefresh && originalRequest && !originalRequest._retry && !skipRefresh) {
       originalRequest._retry = true
 
       try {

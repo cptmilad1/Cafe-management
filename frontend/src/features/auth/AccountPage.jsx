@@ -17,7 +17,7 @@ function AccountPage() {
   useEffect(() => {
     if (!isManager) return
     let active = true
-    request("auth/pending-accounts")
+    request("auth/pending-accounts", { method: "GET" })
       .then(({ data }) => {
         if (active) setPendingAccounts(data)
       })

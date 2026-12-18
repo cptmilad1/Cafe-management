@@ -1,11 +1,26 @@
-require('dotenv').config()
+require('../../config/loadEnv')
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcryptjs')
 const pool = require('../../utils/pool')
 const signToken = require('../utils/signToken')
-const getToken = require('../utils/getToken')
+const signRefreshToken = require('../utils/signRefreshToken')
 const Report = require('../../utils/reportSenter')
 const AppError = require('../../utils/appError')
+const JWT_SECRET = require('../utils/jwtSecret')
+
+const accessCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 15 * 60 * 1000
+}
+
+const refreshCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 30 * 24 * 60 * 60 * 1000
+}
 
 async function createUser(body) {
     const { full_name, email, password, pin } = body
@@ -22,14 +37,9 @@ async function createUser(body) {
 }
 
 function sendAuth(res, status, msg, user, pinVerified = false) {
-    const token = signToken(user, pinVerified)
-    res.cookie('token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 24 * 60 * 60 * 1000
-    })
-    return Report(status, msg, { user, token }, res)
+    res.cookie('token', signToken(user, pinVerified), accessCookieOptions)
+    res.cookie('refreshToken', signRefreshToken(user, pinVerified), refreshCookieOptions)
+    return Report(status, msg, { user, pinVerified }, res)
 }
 
 async function signUp(req, res, next) {
@@ -69,15 +79,18 @@ async function signIn(req, res, next) {
 
 async function refreshToken(req, res, next) {
     try {
-        const token = getToken(req)
-        if (!token) throw new AppError(401, 'No token provided!')
+        const token = req.cookies?.refreshToken
+        if (!token) throw new AppError(401, 'No refresh token provided!')
         const decoded = jwt.verify(token, JWT_SECRET)
+        if (decoded.type !== 'refresh') throw new AppError(401, 'Invalid refresh token!')
         const result = await pool.query(
-            `SELECT id, full_name, email, role, is_active, pin_hash FROM users WHERE id = $1`,
+            `SELECT id, full_name, email, role, is_active, approval_status, pin_hash FROM users WHERE id = $1`,
             [decoded.id]
         )
         const user = result.rows[0]
-        if (!user || !user.is_active) throw new AppError(401, 'Invalid or inactive account.')
+        if (!user || !user.is_active || user.approval_status !== 'approved') {
+            throw new AppError(401, 'Invalid or inactive account.')
+        }
         user.has_pin = Boolean(user.pin_hash)
         delete user.pin_hash
         return sendAuth(res, 200, 'Token refreshed successfully', user, Boolean(decoded.pinVerified))
@@ -96,10 +109,7 @@ async function getCurrentUser(req, res, next) {
         if (!user || !user.is_active) throw new AppError(401, 'Invalid or inactive account.')
         user.has_pin = Boolean(user.pin_hash)
         delete user.pin_hash
-        return Report(200, 'Current user loaded.', {
-            user,
-            pinVerified: Boolean(req.user.pinVerified)
-        }, res)
+        return sendAuth(res, 200, 'Current user loaded.', user, false)
     } catch (err) {
         next(err)
     }
@@ -184,12 +194,25 @@ async function approveAccount(req, res, next) {
 }
 
 function signOut(req, res) {
-    res.clearCookie('token', {
+    const clearOptions = {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'strict'
-    })
+    }
+    res.clearCookie('token', clearOptions)
+    res.clearCookie('refreshToken', clearOptions)
     return Report(200, 'Signed out.', [], res)
+}
+
+function lockDashboard(req, res, next) {
+    try {
+        return sendAuth(res, 200, 'Dashboard locked.', {
+            id: req.user.id,
+            role: req.user.role
+        }, false)
+    } catch (err) {
+        next(err)
+    }
 }
 
 module.exports = {
@@ -201,5 +224,6 @@ module.exports = {
     setPin,
     getPendingAccounts,
     approveAccount,
+    lockDashboard,
     signOut
 }

@@ -1,14 +1,9 @@
-const crypto = require('crypto')
+require('../../config/loadEnv')
 
-const isProduction = process.env.NODE_ENV === 'production'
-const jwtSecret = process.env.JWT_SECRET || (isProduction ? null : crypto.randomBytes(32).toString('hex'))
+const jwtSecret = process.env.JWT_SECRET
 
-if (!jwtSecret) {
-    throw new Error('JWT_SECRET must be configured in production.')
-}
-
-if (!process.env.JWT_SECRET) {
-    console.warn('JWT_SECRET is not set; using an ephemeral development secret. Tokens will expire when the server restarts.')
+if (!jwtSecret || jwtSecret.length < 6) {
+    throw new Error('JWT_SECRET must be configured with at least 6 characters.')
 }
 
 module.exports = jwtSecret

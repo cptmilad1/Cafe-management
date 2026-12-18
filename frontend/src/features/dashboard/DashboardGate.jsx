@@ -22,6 +22,7 @@ function DashboardGate() {
     setSubmitting(true)
     try {
       const { data } = await request(needsPinSetup ? "auth/set-pin" : "auth/verify-pin", {
+        method: "POST",
         body: { pin },
       })
       setSession(data.user, true)
