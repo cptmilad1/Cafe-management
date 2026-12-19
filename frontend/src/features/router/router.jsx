@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect } from 'react'
-import { Routes, Route } from 'react-router'
+import { Suspense, lazy, useEffect, useRef } from 'react'
+import { Routes, Route, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import orgRoutes from './utils/orgRoutes'
 import request from '../shared/api/createRequest'
@@ -9,17 +9,33 @@ const Layout = lazy(()=>import('../layout/Layout'))
 
 function Router() {
   const { t } = useTranslation()
-  const { setSession, clearSession, setAuthError } = useLogin()
+  const location = useLocation()
+  const previousPath = useRef(location.pathname)
+  const { user, setSession, clearSession, setAuthError, lockDashboard } = useLogin()
+
+  useEffect(() => {
+    const wasOnDashboard = previousPath.current === '/dashboard'
+    previousPath.current = location.pathname
+
+    if (wasOnDashboard && location.pathname !== '/dashboard' && user) {
+      lockDashboard()
+      request('auth/lock', { method: 'POST' }).catch((error) => {
+        if (error.status === 401) clearSession()
+        else setAuthError(error.message)
+      })
+    }
+  }, [clearSession, location.pathname, lockDashboard, setAuthError, user])
 
   useEffect(() => {
     let active = true
     window.addEventListener('auth:session-expired', clearSession)
-    request('auth/me')
+    request('auth/refresh', { method: 'POST' })
       .then(({ data }) => {
-        if (active) setSession(data.user, data.pinVerified)
+        if (active) setSession(data.user, false)
       })
       .catch((error) => {
         if (!active) return
+        if (useLogin.getState().user) return
         if (error.status === 401) clearSession()
         else setAuthError(error.message)
       })

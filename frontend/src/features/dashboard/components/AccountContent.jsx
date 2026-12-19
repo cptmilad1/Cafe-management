@@ -81,7 +81,7 @@ function AccountContent({
     const netProfit = grossProfit - totalExpenses
     const dateLabel = (value) => new Intl.DateTimeFormat(i18n.language === "fa" ? "fa-IR" : "en-US", { month: "short", day: "numeric" }).format(new Date(`${value}T12:00:00`))
     return (
-        <div className="accounting-content">
+        <div className="accounting-content h-auto">
             <AccountingHeading
                 activeView={activeView}
                 selectedNavigation={selectedNavigation}
@@ -106,7 +106,7 @@ function AccountContent({
                         <MetricCard title={t("ارزش موجودی")} value={money(products.reduce((sum, product) => sum + product.stock * product.cost, 0))} detail={t(products.reduce((sum, product) => sum + product.stock, 0) === 1 ? "{{count}} unit in stock" : "{{count}} units in stock", { count: products.reduce((sum, product) => sum + product.stock, 0) })} icon={FiBox} tone="gold" />
                     </section>
 
-                    <section className="accounting-overview-grid">
+                    <section className="accounting-overview-grid ">
                         <article className="accounting-card accounting-chart-card">
                             <div className="accounting-card__header">
                                 <div><h2>{t("روند فروش")}</h2><p>{t("مبلغ فروش روزانه در بازه انتخابی")}</p></div>

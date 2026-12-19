@@ -26,13 +26,14 @@ function AuthPage({ mode }) {
     setSubmitting(true)
     try {
       if (isSignup) {
-        await request("auth/signup", { body: form })
+        await request("auth/signup", {method: 'POST', body: form })
         navigate("/login", { replace: true, state: { notice: t("Signup pending approval") } })
         return
       }
 
       const { data } = await request("auth/signin", {
-        body: { email: form.email, password: form.password },
+        method : "POST",
+        body: { email: form.email, password: form.password }
       })
       setSession(data.user, false)
       const destination = location.state?.from?.pathname || "/dashboard"

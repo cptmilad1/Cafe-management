@@ -8,6 +8,7 @@ const {
     setPin,
     getPendingAccounts,
     approveAccount,
+    lockDashboard,
     signOut
 } = require('../controls/controls')
 const registerSchema = require('../schema/signupSchema')
@@ -25,6 +26,7 @@ AuthRoutes.post('/verify-pin', Authenticator, validator(pinSchema), verifyPin)
 AuthRoutes.post('/set-pin', Authenticator, validator(pinSchema), setPin)
 AuthRoutes.get('/pending-accounts', Authenticator, ManagerChecker, getPendingAccounts)
 AuthRoutes.patch('/pending-accounts/:id/approve', Authenticator, ManagerChecker, approveAccount)
+AuthRoutes.post('/lock', Authenticator, lockDashboard)
 AuthRoutes.post('/signout', signOut)
 AuthRoutes.get('/refresh-token', refreshToken)
 AuthRoutes.post('/refresh', refreshToken)
